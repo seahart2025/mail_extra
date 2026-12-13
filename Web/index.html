@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MailToSheet Collector · 厦门高士达自动邮件信息采集工具</title>
+<meta name="description" content="自动从企业邮箱收取供应商 Excel 回函与 PDF 发票，按年月归档，合并成一张可筛选、可透视的汇总清单。工作日每小时自动巡收，全程只读。">
+<meta name="keywords" content="邮件采集,Excel附件,发票归档,供应商回函,汇总清单,厦门高士达,MailToSheet">
+<style>
+:root{
+  --bg:#EEF6FF;
+  --bg-2:#E3F1FF;
+  --glass:rgba(255,255,255,.74);
+  --glass-2:rgba(255,255,255,.52);
+  --line:rgba(10,132,255,.14);
+  --line-2:rgba(10,132,255,.26);
+  --ink:#0B2447;
+  --ink-2:#20395C;
+  --ink-d:#3A5675;
+  --muted:#6B87A6;
+  --brand:#0A84FF;
+  --brand-dk:#0068D6;
+  --cyan:#00E5FF;
+  --violet:#7C4DFF;
+  --ok:#00B87C;
+  --err:#E5484D;
+  --radius:18px;
+  --max:1180px;
+  --shadow:0 20px 48px rgba(10,132,255,.13),0 2px 6px rgba(11,36,71,.05);
+  --shadow-hi:0 30px 70px rgba(10,132,255,.20),0 2px 8px rgba(11,36,71,.06);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:
+    radial-gradient(1000px 520px at 90% -8%,rgba(0,229,255,.18),transparent 62%),
+    radial-gradient(820px 480px at 2% 6%,rgba(10,132,255,.13),transparent 60%),
+    linear-gradient(180deg,#F8FCFF 0%,var(--bg) 40%,var(--bg-2) 100%);
+  background-attachment:fixed;
+  color:var(--ink);line-height:1.7;
+  font-family:"PingFang SC","Microsoft YaHei","Segoe UI",-apple-system,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden;
+}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 28px}
+
+/* ---------------- 导航 ---------------- */
+.nav{position:fixed;top:0;left:0;right:0;z-index:60;transition:background .3s,box-shadow .3s,border-color .3s;border-bottom:1px solid transparent}
+.nav.solid{
+  background:rgba(255,255,255,.82);backdrop-filter:blur(18px) saturate(150%);
+  border-bottom-color:var(--line);box-shadow:0 2px 14px rgba(10,132,255,.08);
+}
+.nav-in{max-width:var(--max);margin:0 auto;padding:13px 28px;display:flex;align-items:center;gap:18px}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-mark{
+  width:32px;height:32px;border-radius:10px;flex:none;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--brand),var(--cyan));
+  box-shadow:0 8px 20px rgba(10,132,255,.34),0 0 0 1px rgba(255,255,255,.6) inset;
+}
+.logo-mark svg{width:17px;height:17px}
+.logo-txt small{display:block;font-size:10px;font-weight:500;color:var(--muted);letter-spacing:.6px;line-height:1.2}
+.logo-txt b{font-size:13px;line-height:1.3;color:var(--ink)}
+.nav-links{display:flex;gap:26px;margin-left:auto;font-size:14px;color:var(--ink-d)}
+.nav-links a{position:relative;padding:4px 0;transition:color .2s}
+.nav-links a:hover{color:var(--brand)}
+.nav-links a::after{content:"";position:absolute;left:0;bottom:-2px;height:2px;width:0;background:linear-gradient(90deg,var(--brand),var(--cyan));transition:width .25s;border-radius:2px}
+.nav-links a:hover::after{width:100%}
+.nav-cta{
+  margin-left:8px;padding:9px 18px;border-radius:10px;font-size:13px;font-weight:700;color:#fff;
+  background:linear-gradient(135deg,var(--brand),var(--brand-dk));
+  box-shadow:0 10px 24px rgba(10,132,255,.32),0 0 0 1px rgba(0,229,255,.28) inset;
+  border:1px solid rgba(255,255,255,.3);transition:transform .2s,box-shadow .2s;
+}
+.nav-cta:hover{transform:translateY(-1px);box-shadow:0 16px 30px rgba(10,132,255,.42)}
+
+/* ---------------- 首屏 ---------------- */
+.hero{
+  position:relative;overflow:hidden;padding:122px 0 76px;
+  background:
+    radial-gradient(820px 460px at 80% 6%,rgba(0,229,255,.22),transparent 60%),
+    radial-gradient(700px 420px at 6% 92%,rgba(10,132,255,.12),transparent 62%);
+}
+.hero::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(10,132,255,.07) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(10,132,255,.07) 1px,transparent 1px);
+  background-size:54px 54px;
+  mask-image:radial-gradient(circle at 48% 26%,#000 30%,transparent 78%);
+}
+.hero-in{position:relative;z-index:2;display:grid;grid-template-columns:1.02fr .98fr;gap:46px;align-items:center}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:8px;padding:5px 13px 5px 9px;border-radius:999px;
+  font-size:12.5px;color:#1B5FA8;background:rgba(0,229,255,.15);
+  border:1px solid rgba(0,229,255,.45);letter-spacing:.3px;
+  box-shadow:0 6px 18px rgba(0,229,255,.16);
+}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 3px rgba(10,132,255,.16)}
+h1{
+  margin:18px 0 8px;font-size:45px;line-height:1.24;letter-spacing:-.6px;font-weight:800;
+  background:linear-gradient(135deg,#0B2447 18%,#0A84FF 62%,#00B4D8 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.en-name{font-size:15px;font-weight:700;letter-spacing:2.2px;text-transform:uppercase;color:var(--brand)}
+.en-name span{color:var(--muted);letter-spacing:1px;font-weight:500;text-transform:none}
+.lede{margin:18px 0 0;font-size:15.5px;color:var(--ink-d);max-width:560px}
+.lede b{color:var(--ink);font-weight:700}
+.hero-actions{display:flex;gap:12px;margin-top:28px;flex-wrap:wrap}
+.btn{
+  display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:11px;
+  font-size:14.5px;font-weight:700;border:1px solid transparent;
+  transition:transform .2s,box-shadow .2s,background .2s;
+}
+.btn-primary{
+  background:linear-gradient(135deg,var(--brand),var(--brand-dk));color:#fff;
+  box-shadow:0 14px 30px rgba(10,132,255,.34),0 0 0 1px rgba(0,229,255,.26) inset;
+  border-color:rgba(255,255,255,.28);
+}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 20px 40px rgba(10,132,255,.44)}
+.btn-ghost{background:rgba(255,255,255,.85);border-color:var(--line-2);color:var(--ink-2)}
+.btn-ghost:hover{background:#fff;color:var(--brand);transform:translateY(-2px);box-shadow:0 12px 26px rgba(10,132,255,.14)}
+.hero-meta{display:flex;gap:22px;margin-top:26px;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+.hero-meta span{display:flex;align-items:center;gap:6px}
+.hero-meta svg{width:14px;height:14px;stroke:var(--brand);opacity:.85}
+
+/* ---------- 概念核 ---------- */
+.concept{position:relative;width:100%;aspect-ratio:1/1;max-width:460px;margin:0 auto}
+.orbit{position:absolute;left:50%;top:50%;border-radius:50%;transform:translate(-50%,-50%);border:1px solid rgba(10,132,255,.20)}
+.orbit.o1{width:100%;height:100%;border-color:rgba(0,229,255,.34);box-shadow:0 0 50px rgba(0,229,255,.12) inset;animation:spin 46s linear infinite}
+.orbit.o2{width:74%;height:74%;border-color:rgba(10,132,255,.30);animation:spin 34s linear infinite reverse}
+.orbit.o3{width:50%;height:50%;border-color:rgba(124,77,255,.24);animation:spin 24s linear infinite}
+.orbit .node{position:absolute;width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 12px var(--cyan);top:-4px;left:50%}
+.orbit.o2 .node{background:var(--brand);box-shadow:0 0 12px var(--brand)}
+.orbit.o3 .node{background:var(--violet);box-shadow:0 0 12px var(--violet)}
+
+/* 能量线（紫色仅此处，占比很小） */
+.energy{position:absolute;left:50%;top:50%;width:1px;height:38%;transform-origin:top center;background:linear-gradient(180deg,rgba(124,77,255,.85),rgba(0,229,255,.55),transparent);opacity:.75}
+.core{
+  position:absolute;left:50%;top:50%;width:140px;height:140px;transform:translate(-50%,-50%);
+  border-radius:50%;
+  background:
+    radial-gradient(circle at 36% 30%,#FFFFFF 0%,#D9F6FF 22%,#63D8FF 48%,#0A84FF 84%);
+  box-shadow:0 0 70px rgba(0,229,255,.55),0 0 0 1px rgba(255,255,255,.9) inset,0 18px 40px rgba(10,132,255,.3);
+  animation:pulse 4.6s ease-in-out infinite;
+}
+.core::after{
+  content:"";position:absolute;inset:-7px;border-radius:50%;
+  background:conic-gradient(from 200deg,rgba(124,77,255,.55),transparent 28%,rgba(0,229,255,.5) 52%,transparent 72%,rgba(124,77,255,.45));
+  filter:blur(7px);opacity:.6;z-index:-1;
+}
+.core-lbl{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  font-size:10.5px;font-weight:800;color:#0A3E72;letter-spacing:1.4px;
+  text-shadow:0 1px 0 rgba(255,255,255,.9),0 0 12px rgba(255,255,255,.85);
+  text-align:center;line-height:1.5;white-space:nowrap;
+}
+.chip{
+  position:absolute;display:flex;align-items:center;gap:7px;
+  padding:8px 13px;border-radius:11px;font-size:12px;font-weight:700;color:var(--ink-2);
+  background:rgba(255,255,255,.88);backdrop-filter:blur(12px);
+  border:1px solid rgba(255,255,255,.95);
+  box-shadow:0 12px 28px rgba(10,132,255,.16),0 0 0 1px rgba(0,229,255,.18) inset;
+  white-space:nowrap;
+}
+.chip i{width:7px;height:7px;border-radius:50%;display:block;flex:none}
+.chip.c1{left:-6%;top:16%}.chip.c1 i{background:var(--brand);box-shadow:0 0 8px var(--brand)}
+.chip.c2{right:-4%;top:30%}.chip.c2 i{background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.chip.c3{left:2%;bottom:14%}.chip.c3 i{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.chip.c4{right:2%;bottom:22%}.chip.c4 i{background:var(--violet);box-shadow:0 0 8px var(--violet)}
+
+@keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes pulse{0%,100%{box-shadow:0 0 60px rgba(0,229,255,.45),0 0 0 1px rgba(255,255,255,.9) inset,0 18px 40px rgba(10,132,255,.28)}
+  50%{box-shadow:0 0 90px rgba(0,229,255,.7),0 0 0 1px rgba(255,255,255,.95) inset,0 22px 48px rgba(10,132,255,.34)}}
+@media (prefers-reduced-motion:reduce){
+  .orbit{animation:none}.core{animation:none}.fcard::before{animation:none}
+}
+
+/* ---------------- 数据条 ---------------- */
+.stats{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#F7FBFF}
+.stats-in{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line)}
+.stat{background:#F7FBFF;padding:26px 22px;text-align:center}
+.stat b{display:block;font-size:31px;font-weight:800;letter-spacing:-1px;color:var(--brand)}
+.stat b i{font-style:normal;font-size:14px;margin-left:2px;color:var(--cyan);-webkit-text-stroke:.4px #00A8C8}
+.stat span{display:block;font-size:12.5px;color:var(--muted);margin-top:4px}
+
+/* ---------------- 通用 ---------------- */
+section{padding:88px 0}
+.sec-head{max-width:740px;margin-bottom:42px}
+.sec-tag{font-size:12px;letter-spacing:2px;color:var(--brand);font-weight:800;text-transform:uppercase;display:flex;align-items:center;gap:9px}
+.sec-tag::before{content:"";width:24px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--brand),var(--cyan))}
+h2{font-size:31px;line-height:1.35;margin:12px 0 10px;font-weight:800;letter-spacing:-.3px;color:var(--ink)}
+.sec-head p{color:var(--ink-d);font-size:15px}
+
+/* 对比 */
+.pain{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.pain-col{
+  border-radius:var(--radius);padding:26px 26px 22px;
+  background:var(--glass);backdrop-filter:blur(16px);box-shadow:var(--shadow);
+  border:1px solid rgba(255,255,255,.9);
+}
+.pain-col.bad{border-color:rgba(229,72,77,.22)}
+.pain-col.good{border-color:rgba(0,229,255,.42)}
+.pain-col h3{font-size:15px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.pain-col.bad h3{color:#B4232A}
+.pain-col.good h3{color:var(--brand)}
+.pain-col li{list-style:none;font-size:13.8px;color:var(--ink-d);padding:8px 0 8px 24px;position:relative;border-bottom:1px dashed rgba(10,132,255,.12)}
+.pain-col li:last-child{border-bottom:0}
+.pain-col li::before{position:absolute;left:0;top:8px;font-size:12px}
+.pain-col.bad li::before{content:"✕";color:var(--err)}
+.pain-col.good li::before{content:"✓";color:var(--ok)}
+
+/* 功能卡：四列两行，蓝紫流光边框 */
+@property --fl-angle{syntax:"<angle>";initial-value:0deg;inherits:false}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+/* 四列要比三列更宽，否则字会挤 */
+.wrap-wide{max-width:1272px}
+/* grid 子项默认 min-width:auto，长串会把它撑破导致窄屏横向滚动 */
+.hero-in>*,.update-grid>*,.grid4>*,.stats-in>*,.flow>*,.pain>*,.shots>*,.contact>*{min-width:0}
+/* 只对确实可能出现长串的地方放开断行，别影响正常标题 */
+.json-box,.vbuild,.vnotes code,.fcard p code{overflow-wrap:anywhere}
+
+.fcard{
+  position:relative;border-radius:18px;padding:32px 24px 30px;
+  background:linear-gradient(180deg,rgba(255,255,255,.90),rgba(255,255,255,.66));
+  backdrop-filter:blur(16px);
+  /* 静态兜底边：即使浏览器不支持动画，也是一道蓝紫渐变边 */
+  border:1px solid rgba(10,132,255,.20);
+  box-shadow:0 12px 30px rgba(10,60,130,.08);
+  transition:transform .3s cubic-bezier(.2,.7,.2,1),box-shadow .3s;
+  isolation:isolate;
+}
+/* 流光环：整圈蓝紫渐变，最亮的一段绕行；用遮罩挖空中间，只留 2px 边框 */
+.fcard::before{
+  content:"";position:absolute;inset:-1px;border-radius:inherit;padding:2px;
+  background:conic-gradient(from var(--fl-angle),
+    rgba(10,132,255,.34) 0deg,
+    rgba(10,132,255,.78) 55deg,
+    #00E5FF 112deg,
+    #7C4DFF 172deg,
+    rgba(10,132,255,.80) 232deg,
+    rgba(10,132,255,.34) 300deg,
+    rgba(10,132,255,.34) 360deg);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+          mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+          mask-composite:exclude;
+  animation:flSweep 2.2s linear infinite;
+  pointer-events:none;
+}
+@keyframes flSweep{to{--fl-angle:360deg}}
+/* 八张卡错开相位，看起来像一道光依次扫过，而不是齐步走 */
+.fcard:nth-child(2)::before{animation-delay:-.28s}
+.fcard:nth-child(3)::before{animation-delay:-.56s}
+.fcard:nth-child(4)::before{animation-delay:-.84s}
+.fcard:nth-child(5)::before{animation-delay:-1.12s}
+.fcard:nth-child(6)::before{animation-delay:-1.40s}
+.fcard:nth-child(7)::before{animation-delay:-1.68s}
+.fcard:nth-child(8)::before{animation-delay:-1.96s}
+
+/* hover 高光 */
+.fcard::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;
+  background:radial-gradient(340px 170px at 20% 0%,rgba(0,229,255,.15),transparent 70%);
+  transition:opacity .3s;
+}
+.fcard:hover{transform:translateY(-6px);box-shadow:0 24px 50px rgba(10,60,130,.16)}
+.fcard:hover::after{opacity:1}
+.fcard:hover::before{animation-duration:.85s}
+
+.ficon{
+  width:50px;height:50px;border-radius:15px;display:grid;place-items:center;margin-bottom:18px;
+  background:linear-gradient(135deg,rgba(10,132,255,.17),rgba(124,77,255,.11));
+  border:1px solid rgba(10,132,255,.26);
+  box-shadow:0 8px 20px rgba(10,132,255,.14);
+  position:relative;z-index:2;
+}
+.ficon svg{width:24px;height:24px;stroke:var(--brand);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.fcard h3{font-size:17px;margin-bottom:10px;font-weight:800;color:var(--ink);line-height:1.4;position:relative;z-index:2}
+.fcard p{font-size:13.7px;color:var(--ink-d);line-height:1.78;position:relative;z-index:2}
+.fcard p code{font-family:inherit;color:var(--brand-dk);background:rgba(10,132,255,.09);padding:1px 5px;border-radius:4px;font-size:12.4px}
+
+/* 流程 */
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:0;position:relative}
+.flow::before{
+  content:"";position:absolute;top:34px;left:9%;right:9%;height:2px;border-radius:2px;
+  background:linear-gradient(90deg,transparent,rgba(10,132,255,.35),rgba(0,229,255,.6),rgba(10,132,255,.35),transparent);
+}
+.step{position:relative;text-align:center;padding:0 14px}
+.step-num{
+  width:66px;height:66px;margin:0 auto 16px;border-radius:19px;display:grid;place-items:center;
+  font-size:13px;font-weight:800;color:var(--brand);letter-spacing:.5px;position:relative;z-index:2;
+  background:linear-gradient(160deg,#FFFFFF,#E7F5FF);
+  border:1px solid rgba(255,255,255,.95);
+  box-shadow:0 14px 32px rgba(10,132,255,.16),0 0 0 1px rgba(0,229,255,.28) inset;
+}
+.step h3{font-size:14.5px;margin-bottom:6px;font-weight:800}
+.step p{font-size:12.8px;color:var(--muted);line-height:1.62}
+
+/* 清单表 */
+.table-card{
+  border-radius:var(--radius);overflow:hidden;background:var(--glass);
+  backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.9);box-shadow:var(--shadow);
+}
+.trow{display:grid;grid-template-columns:160px 1fr 196px;gap:18px;padding:15px 22px;border-bottom:1px solid var(--line);font-size:13.4px;align-items:center}
+.trow:last-child{border-bottom:0}
+.trow.head{background:linear-gradient(90deg,rgba(10,132,255,.10),rgba(0,229,255,.06));font-size:11.8px;letter-spacing:1.2px;color:var(--brand);text-transform:uppercase;font-weight:800}
+.trow .name{font-weight:800;color:var(--ink);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.trow .name em{font-style:normal;font-size:10.5px;padding:1px 7px;border-radius:6px;background:rgba(0,184,124,.13);color:#00654A;border:1px solid rgba(0,184,124,.3)}
+.trow .desc{color:var(--ink-d)}
+.trow .use{color:var(--muted);font-size:12.6px}
+.tip-inline{
+  margin-top:14px;font-size:12.6px;color:#2C5C8F;padding:12px 16px;border-radius:11px;
+  background:linear-gradient(90deg,rgba(0,229,255,.12),rgba(10,132,255,.05));
+  border-left:2px solid var(--cyan);
+}
+
+/* 界面 */
+.shots{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.shot-card{
+  border-radius:14px;overflow:hidden;cursor:zoom-in;background:#0B1E36;
+  border:1px solid rgba(255,255,255,.9);box-shadow:var(--shadow);
+  transition:transform .28s,box-shadow .28s;
+}
+.shot-card:hover{transform:translateY(-5px);box-shadow:var(--shadow-hi)}
+.shot-card img{display:block;width:100%;height:auto}
+.shot-cap{padding:12px 14px;font-size:12.6px;color:var(--ink-d);background:rgba(255,255,255,.92);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.shot-cap b{color:var(--ink);font-size:12.8px;white-space:nowrap;flex:none}
+.shot-cap span{color:var(--muted);font-size:11.6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 更新 */
+.update-grid{display:grid;grid-template-columns:.95fr 1.05fr;gap:20px}
+.vcard{
+  border-radius:var(--radius);padding:30px 28px;
+  background:
+    radial-gradient(420px 220px at 100% 0%,rgba(0,229,255,.20),transparent 70%),
+    linear-gradient(160deg,rgba(255,255,255,.9),rgba(255,255,255,.6));
+  border:1px solid rgba(255,255,255,.95);box-shadow:var(--shadow);
+}
+.vbadge{display:inline-flex;align-items:center;gap:7px;font-size:11.5px;padding:4px 11px;border-radius:999px;background:rgba(0,184,124,.12);color:#00654A;border:1px solid rgba(0,184,124,.3);font-weight:700;letter-spacing:.4px}
+.vnum{font-size:32px;font-weight:800;margin:14px 0 4px;letter-spacing:-.8px;color:var(--ink)}
+.vbuild{font-size:12.5px;color:var(--muted)}
+.vbuild code{background:rgba(10,132,255,.09);padding:2px 7px;border-radius:5px;color:var(--brand-dk);font-family:inherit}
+.vnotes{margin:20px 0 22px;padding:16px 18px;border-radius:12px;background:rgba(255,255,255,.75);border:1px solid var(--line)}
+.vnotes p{font-size:13px;color:var(--ink-d);padding-left:20px;position:relative;margin:5px 0}
+.vnotes p::before{content:"·";position:absolute;left:6px;color:var(--brand);font-weight:800}
+.howto{border-radius:var(--radius);padding:30px 28px;background:var(--glass);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.9);box-shadow:var(--shadow)}
+.howto h3{font-size:16px;margin-bottom:6px;font-weight:800}
+.howto>p{font-size:13px;color:var(--muted);margin-bottom:20px}
+.hline{display:flex;gap:14px;padding:14px 0;border-bottom:1px dashed rgba(10,132,255,.14)}
+.hline:last-of-type{border-bottom:0}
+.hnum{
+  width:27px;height:27px;flex:none;border-radius:9px;display:grid;place-items:center;
+  background:linear-gradient(135deg,rgba(10,132,255,.15),rgba(0,229,255,.12));
+  border:1px solid rgba(10,132,255,.24);color:var(--brand-dk);font-size:12px;font-weight:800;
+}
+.hline div b{font-size:13.6px;display:block;color:var(--ink)}
+.hline div span{font-size:12.6px;color:var(--muted)}
+.json-box{margin-top:18px;border:1px solid rgba(10,132,255,.18);border-radius:12px;overflow:hidden;background:#F4FAFF}
+.json-box .jb-head{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;background:linear-gradient(90deg,rgba(10,132,255,.10),rgba(0,229,255,.06));font-size:11.5px;color:var(--brand-dk);letter-spacing:.4px;font-family:Consolas,monospace;font-weight:700}
+.json-box pre{margin:0;padding:14px 16px;font-size:12.2px;line-height:1.75;color:#274A72;overflow:auto;font-family:Consolas,"Liberation Mono",monospace}
+.json-box .k{color:var(--brand-dk);font-weight:700}.json-box .s{color:#0A7A5A}.json-box .n{color:#A66A00}
+
+/* 联系 */
+.contact{
+  border-radius:20px;padding:44px 42px;display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center;
+  background:
+    radial-gradient(560px 280px at 10% 0%,rgba(0,229,255,.22),transparent 68%),
+    radial-gradient(500px 260px at 94% 100%,rgba(10,132,255,.16),transparent 68%),
+    linear-gradient(160deg,rgba(255,255,255,.92),rgba(255,255,255,.66));
+  border:1px solid rgba(255,255,255,.95);box-shadow:var(--shadow-hi);
+}
+.contact h2{margin-top:10px}
+.contact p{color:var(--ink-d);font-size:14px;max-width:520px}
+.c-list{display:grid;gap:12px;margin-top:6px}
+.c-item{display:flex;align-items:center;gap:14px;padding:13px 16px;border-radius:12px;background:rgba(255,255,255,.8);border:1px solid var(--line)}
+.c-item .ck{font-size:11px;color:var(--muted);width:74px;flex:none;letter-spacing:.5px}
+.c-item .cv{font-size:14.5px;font-weight:800;color:var(--ink)}
+.c-item .cv.big{font-size:17px;color:var(--brand-dk);letter-spacing:.4px}
+
+footer{border-top:1px solid var(--line);padding:32px 0;background:rgba(255,255,255,.72)}
+.foot-in{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.foot-in b{color:var(--ink-2);font-weight:700}
+.foot-links{display:flex;gap:20px}
+.foot-links a:hover{color:var(--brand)}
+
+/* 灯箱 */
+.lb{position:fixed;inset:0;background:rgba(6,22,42,.86);backdrop-filter:blur(10px);z-index:100;display:none;place-items:center;padding:40px;cursor:zoom-out}
+.lb.on{display:grid}
+.lb img{max-width:min(1200px,94vw);max-height:88vh;border-radius:12px;border:1px solid rgba(255,255,255,.5);box-shadow:0 40px 90px rgba(3,12,26,.6)}
+
+/* 滚动显现 */
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1)}
+.reveal.in{opacity:1;transform:none}
+
+@media (max-width:980px){
+  .hero-in{grid-template-columns:1fr;gap:40px}
+  h1{font-size:35px}
+  .concept{max-width:340px}
+  .grid4{grid-template-columns:1fr 1fr}
+  .stats-in{grid-template-columns:1fr 1fr}
+  .pain{grid-template-columns:1fr}
+  .update-grid{grid-template-columns:1fr}
+  .shots{grid-template-columns:1fr 1fr}
+  .contact{grid-template-columns:1fr;padding:34px 26px}
+  .flow{grid-template-columns:1fr 1fr;gap:30px 0}
+  .flow::before{display:none}
+  .nav-links{display:none}
+}
+@media (max-width:640px){
+  .wrap{padding:0 18px}
+  section{padding:62px 0}
+  h1{font-size:28px}
+  h2{font-size:24px}
+  .grid4{grid-template-columns:1fr}
+  .shots{grid-template-columns:1fr}
+  .trow{grid-template-columns:1fr;gap:6px}
+  .trow.head{display:none}
+  .hero{padding:104px 0 58px}
+  .stat b{font-size:24px}
+  .chip{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ======== 导航 ======== -->
+<nav class="nav" id="nav">
+  <div class="nav-in">
+    <div class="logo">
+      <div class="logo-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 6h16v12H4z"></path><path d="m4 7 8 6 8-6"></path>
+        </svg>
+      </div>
+      <div class="logo-txt">
+        <b style="font-size:24px">MailToSheet</b>
+        <small style="font-size:14px">厦门高士达 · 邮件信息采集</small>
+      </div>
+    </div>
+    <div class="nav-links">
+      <a href="#why">为什么用它</a>
+      <a href="#features">功能</a>
+      <a href="#output">产出什么</a>
+      <a href="#ui">界面</a>
+      <a href="#update">版本与更新</a>
+    </div>
+    <a class="nav-cta" href="regst.asp">注册后下载</a>
+  </div>
+</nav>
+
+<!-- ======== 首屏 ======== -->
+<header class="hero">
+  <div class="wrap hero-in">
+    <div>
+      <div class="eyebrow"><span class="dot"></span>厦门高士达技术咨询有限公司 · 正式版已发布</div>
+      <h1>厦门高士达<br>自动邮件信息采集工具</h1>
+      <div class="en-name">MailToSheet Collector <span>／ 把邮箱里的表格汇成一张表</span></div>
+      <p class="lede">
+        供应商发来的 <b>Excel 回函</b> 与 <b>PDF 发票</b>，自动从企业邮箱收取、按年月归档，
+        合并成一张可筛选、可透视的汇总清单。<b>全程只读</b>，不改邮件已读状态，不用一封封另存。
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="regst.asp">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"></path><path d="m7 12 5 5 5-5"></path><path d="M4 21h16"></path></svg>
+          注册并下载
+        </a>
+        <a class="btn btn-ghost" href="#features">看看能做什么</a>
+      </div>
+      <div class="hero-meta">
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v18M3 12h18"></path></svg>版本 2026 年 12 月版</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>工作日每小时自动巡收</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6z"></path></svg>邮件只读，不改状态</span>
+      </div>
+    </div>
+
+    <!-- 概念核：邮件 → 归档 → 清单 -->
+    <div class="concept">
+      <div class="orbit o1"><span class="node"></span></div>
+      <div class="orbit o2"><span class="node"></span></div>
+      <div class="orbit o3"><span class="node"></span></div>
+      <span class="energy" style="transform:rotate(20deg)"></span>
+      <span class="energy" style="transform:rotate(80deg)"></span>
+      <span class="energy" style="transform:rotate(140deg)"></span>
+      <span class="energy" style="transform:rotate(200deg)"></span>
+      <span class="energy" style="transform:rotate(260deg)"></span>
+      <span class="energy" style="transform:rotate(320deg)"></span>
+      <div class="core"></div>
+      <div class="core-lbl">MAIL → SHEET</div>
+
+      <div class="chip c1"><i></i>Excel 回函</div>
+      <div class="chip c2"><i></i>PDF 发票</div>
+      <div class="chip c3"><i></i>按年月归档</div>
+      <div class="chip c4"><i></i>一张汇总清单</div>
+    </div>
+  </div>
+</header>
+
+<!-- ======== 数据条 ======== -->
+<div class="stats">
+  <div class="wrap stats-in">
+    <div class="stat"><b>3<i>步</i></b><span>填服务器、账号、规则即可开跑</span></div>
+    <div class="stat"><b>1<i>张</i></b><span>汇总清单，多工作表一次生成</span></div>
+    <div class="stat"><b>0<i>次</i></b><span>邮件被标记已读或被移动</span></div>
+    <div class="stat"><b>1<i>小时</i></b><span>工作日自动巡收一轮（可调）</span></div>
+  </div>
+</div>
+
+<!-- ======== 为什么用它 ======== -->
+<section id="why">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="sec-tag">Why</div>
+      <h2>每月那几十封回函，不该靠手点</h2>
+      <p>几十家供应商、几十个 Excel、几十次「另存为」，再加上核对哪家没回、发票漏没漏。这套工具就是把这段重复劳动压成一次点击。</p>
+    </div>
+    <div class="pain reveal">
+      <div class="pain-col bad">
+        <h3>现在的做法</h3>
+        <ul>
+          <li>逐封点开邮件，手动另存附件到本地文件夹</li>
+          <li>把几十个 Excel 的数据一段段粘进总表，格式还各不相同</li>
+          <li>发票散落在各个邮件里，财务来要时再翻一遍</li>
+          <li>漏了哪家、哪家没回，只能靠人对名单</li>
+          <li>想每天定时收，得自己写脚本或定闹钟</li>
+        </ul>
+      </div>
+      <div class="pain-col good">
+        <h3>用 MailToSheet 之后</h3>
+        <ul>
+          <li>点一次「开始采集」，或交给定时器每小时自己跑</li>
+          <li>附件按 年 / 月 自动归档，发票单独一层，找得到</li>
+          <li>明细自动合并成一张表，列名不同的也能归到同一列</li>
+          <li>按供应商汇总自动出：几家回了、几家还没回</li>
+          <li>解析失败的文件单独进「异常待核」，不拖累整批</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======== 功能 ======== -->
+<section id="features">
+  <div class="wrap wrap-wide">
+    <div class="sec-head reveal">
+      <div class="sec-tag">Capabilities</div>
+      <h2>八件事，替你把邮件这一端做干净</h2>
+      <p>每一条都对应采购日常里真实会踩的坑，不是功能清单凑数。</p>
+    </div>
+
+    <div class="grid4">
+      <div class="fcard reveal">
+        <div class="ficon"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"></path><circle cx="12" cy="12" r="3"></circle></svg></div>
+        <h3>只读采集，不动原邮件</h3>
+        <p><code>select(readonly)</code> 与 <code>BODY.PEEK</code> 双保险。采完之后，邮件在邮箱里仍显示未读，不会被同事误以为已处理。</p>
+      </div>
+      <div class="fcard reveal">
+        <div class="ficon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18M9 21V9"></path></svg></div>
+        <h3>表头乱了也能认</h3>
+        <p>表头行号、数据起始行、起始列、结束列都能配；不想配就交给自动探测——按关键词在前 12 行里找最像表头的一行。</p>
+      </div>
+      <div class="fcard reveal">
+        <div class="ficon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path><path d="M9 15h6"></path></svg></div>
+        <h3>发票单独归档</h3>
+        <p>PDF、OFD、JPG、PNG 一并收下，落到 <code>attach/发票/年/月/</code>，并登记进「发票附件」表，财务来要直接给路径。</p>
+      </div>
+      <div class="fcard reveal">
+        <div class="ficon"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"></path><path d="M4 10h16M10 4v16"></path></svg></div>
+        <h3>一张表看全，而非一堆文件</h3>
+        <p>明细、按供应商汇总、异常待核、运行日志一次生成；这一轮收到发票，就多一张「发票附件」表，不空挂白表。</p>
+      </div>
+      <div class="fcard reveal">
+        <div class="ficon"><svg viewBox="0 0 24 24"><path d="m3 8 9-5 9 5-9 5z"></path><path d="m3 13 9 5 9-5"></path><path d="m3 18 9 5 9-5"></path></svg></div>
+        <h3>重复跑十次，结果一样</h3>
+        <p>用 Message-ID 加附件 SHA256 双判据去重，台账记在本地。同一个附件不会因为多跑几轮就多进几遍表。</p>
+      </div>
+      <div class="fcard reveal">
+        <div class="ficon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></div>
+        <h3>工作日自己跑</h3>
+        <p>每隔 N 小时自动采集，默认只认周一到周五，还能限定 08:00–20:00。到点静默执行，不弹窗打断你手头的活。</p>
+      </div>
+      <div class="fcard reveal">
+        <div class="ficon"><svg viewBox="0 0 24 24"><path d="m3 3 18 18"></path><path d="M10.5 5.5 12 4l9 8-2.5 2.2"></path><path d="M3 12l4.5 4 2-1.8"></path></svg></div>
+        <h3>自动回执，且不会互回死循环</h3>
+        <p>收成功后自动回对方「邮件已被自动读取」，主题正文都能改。六道判据拦住退信、noreply、自动信，避免两个系统互相回个没完。</p>
+      </div>
+      <div class="fcard reveal">
+        <div class="ficon"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"></ellipse><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"></path><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"></path></svg></div>
+        <h3>要入库也行</h3>
+        <p>可选写进 SQL Server：表不存在按数据推断类型自动建，表已存在只写两边同名的列。入库失败也不影响 Excel 照常生成。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======== 流程 ======== -->
+<section>
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="sec-tag">How it works</div>
+      <h2>四步，从邮箱到一张表</h2>
+      <p>中间不需要人工干预；每一步都有日志，出了问题能倒查出是哪封邮件的哪个附件。</p>
+    </div>
+    <div class="flow reveal">
+      <div class="step"><div class="step-num">01</div><h3>连邮箱</h3><p>IMAP 只读连接<br>地址填错会提示怎么改</p></div>
+      <div class="step"><div class="step-num">02</div><h3>认附件</h3><p>域名、主题、附件三重过滤<br>Excel 与发票分开识别</p></div>
+      <div class="step"><div class="step-num">03</div><h3>归档</h3><p>按 年 / 月 落盘<br>发票单独进 发票 / 年 / 月</p></div>
+      <div class="step"><div class="step-num">04</div><h3>出表</h3><p>合并明细、按供应商汇总<br>异常单独列出</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======== 产出 ======== -->
+<section id="output">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="sec-tag">Output</div>
+      <h2>点完按钮，你会拿到什么</h2>
+      <p>一个带时间戳的 Excel，外加归档好的原件目录。历史版本永远不被覆盖。</p>
+    </div>
+    <div class="table-card reveal">
+      <div class="trow head"><div>工作表</div><div>里面是什么</div><div>拿来干什么</div></div>
+      <div class="trow">
+        <div class="name">明细</div>
+        <div class="desc">所有 Excel 附件纵向合并，最左 7 列是来源信息（供应商、发件人、邮箱、主题、接收时间、文件名、归档路径）</div>
+        <div class="use">筛选、透视、逐条核对</div>
+      </div>
+      <div class="trow">
+        <div class="name">发票附件 <em>有发票才出现</em></div>
+        <div class="desc">收到的 PDF / OFD / 图片发票，含供应商、主题、文件名、大小、归档路径</div>
+        <div class="use">交财务、对账找原件</div>
+      </div>
+      <div class="trow">
+        <div class="name">按供应商汇总</div>
+        <div class="desc">附件数、发票数、记录数、涉及料号数、最早与最晚日期</div>
+        <div class="use">看清哪家回了、哪家没回</div>
+      </div>
+      <div class="trow">
+        <div class="name">异常待核</div>
+        <div class="desc">解析失败的文件名、邮件主题、发件人、失败原因、实际表头</div>
+        <div class="use">判断是模板变了还是文件坏了</div>
+      </div>
+      <div class="trow">
+        <div class="name">运行日志</div>
+        <div class="desc">最近 30 轮的关键数字：扫了多少封、收了多少附件、合并多少行</div>
+        <div class="use">每周巡检、交接留痕</div>
+      </div>
+    </div>
+    <p class="tip-inline reveal">明细表会自动跳过表格尾巴的说明行、签批行（比如「使用说明：」「合计」，只有一两列文字的）；日期序列号也会转成正常日期。</p>
+  </div>
+</section>
+
+<!-- ======== 界面 ======== -->
+<section id="ui">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="sec-tag">Screens</div>
+      <h2>界面不花哨，但每一栏都对应一个动作</h2>
+      <p>七个页签从上到下就是配置顺序。点图可放大。</p>
+    </div>
+    <div class="shots reveal">
+      <div class="shot-card" data-img="assets/ui-mail.png">
+        <img src="assets/ui-mail.png" alt="邮箱配置页">
+        <div class="shot-cap"><b>邮箱配置</b><span>填服务器、账号、口令</span></div>
+      </div>
+      <div class="shot-card" data-img="assets/ui-reply.png">
+        <img src="assets/ui-reply.png" alt="自动回复页">
+        <div class="shot-cap"><b>自动回复</b><span>回执内容可自定义</span></div>
+      </div>
+      <div class="shot-card" data-img="assets/ui-schedule.png">
+        <img src="assets/ui-schedule.png" alt="定时执行页">
+        <div class="shot-cap"><b>定时执行</b><span>工作日每小时自动跑</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======== 版本与更新 ======== -->
+<section id="update">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="sec-tag">Release</div>
+      <h2>版本与更新</h2>
+      <p>程序里自带「检查更新」。官网这份清单一旦更新，所有客户端点一下就能知道自己该不该升级。</p>
+    </div>
+
+    <div class="update-grid">
+      <div class="vcard reveal">
+        <div class="vbadge"><span class="dot"></span>当前正式版</div>
+        <div class="vnum">2026 年 12 月版</div>
+        <div class="vbuild">内部版本号 <code>20261213</code>　发布日期 2026-12-13</div>
+        <div class="vnotes">
+          <p>Excel 回函与发票双通道采集，按年月归档</p>
+          <p>多表合一的汇总清单（发票表按需出现）</p>
+          <p>工作日每小时定时巡收，静默执行</p>
+          <p>收取成功自动回执，内置防回环判据</p>
+          <p>内置检查更新，可指向官网版本清单</p>
+        </div>
+        <div class="hero-actions" style="margin-top:0">
+          <a class="btn btn-primary" href="regst.asp">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"></path><path d="m7 12 5 5 5-5"></path><path d="M4 21h16"></path></svg>
+            注册并下载
+          </a>
+          <a class="btn btn-ghost" href="problem.asp">遇到问题</a>
+        </div>
+        <p style="margin-top:14px;font-size:12.2px;color:#6B87A6">
+          下载前需完成注册（姓名、公司、联系方式即可）；一次登记长期有效，不设密码。
+        </p>
+      </div>
+
+      <div class="howto reveal">
+        <h3>怎么知道有没有新版本</h3>
+        <p>不用来网站翻，程序里就能查。</p>
+        <div class="hline">
+          <div class="hnum">1</div>
+          <div><b>打开程序，点右上角「检查更新」</b><span>在「使用说明」页右上角，一个按钮的事</span></div>
+        </div>
+        <div class="hline">
+          <div class="hnum">2</div>
+          <div><b>程序会读官网这份清单</b><span>比对内部版本号，只认数字大小，不看日期</span></div>
+        </div>
+        <div class="hline">
+          <div class="hnum">3</div>
+          <div><b>三种结论，说清楚是哪一种</b><span>有新版本 / 已是最新 / 暂时查不到。查不到时会明说，不会冒充「已是最新」</span></div>
+        </div>
+
+        <div class="json-box">
+          <div class="jb-head"><span>ai.excelyun.cn/update/mail_collector.json</span><span>UTF-8 · JSON</span></div>
+<pre>{
+  <span class="k">"version"</span>: <span class="s">"2026年12月版"</span>,
+  <span class="k">"build"</span>:   <span class="n">20261213</span>,
+  <span class="k">"date"</span>:    <span class="s">"2026-12-13"</span>,
+  <span class="k">"url"</span>:     <span class="s">"https://ai.excelyun.cn/mail_Extra/download.asp"</span>,
+  <span class="k">"notes"</span>:   <span class="s">"1. 支持发票归档；2. 自动回执；3. 检查更新"</span>
+}</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======== 联系 ======== -->
+<section>
+  <div class="wrap">
+    <div class="contact reveal">
+      <div>
+        <div class="sec-tag">Customization</div>
+        <h2>标准版免费用，特殊流程可以改</h2>
+        <p>各家回函模板差异大，这套是按「供应商回函 + 发票收集」做的通用版。界面、字段、流程、对接系统，都能按贵司习惯改成自己的样子。定制按实际工作量评估，先聊需求再报价。</p>
+      </div>
+      <div class="c-list">
+        <div class="c-item"><span class="ck">开发单位</span><span class="cv">厦门高士达技术咨询有限公司</span></div>
+        <div class="c-item"><span class="ck">服务电话</span><span class="cv big">0592-2967000</span></div>
+        <div class="c-item"><span class="ck">技术支持</span><span class="cv">微信 18905920174</span></div>
+        <div class="c-item"><span class="ck">官方网站</span><span class="cv big">ai.excelyun.cn</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot-in">
+    <div>© 2026 <b>厦门高士达技术咨询有限公司</b>　开发者：刘凌峰　·　MailToSheet Collector</div>
+    <div class="foot-links">
+      <a href="regst.asp">注册</a><a href="problem.asp">问题反馈</a>
+      <a href="download.asp">下载</a><a href="https://ai.excelyun.cn">ai.excelyun.cn</a>
+    </div>
+  </div>
+</footer>
+
+<div class="lb" id="lb"><img id="lb-img" src="" alt="界面放大"></div>
+
+<noscript>
+  <style>.reveal{opacity:1;transform:none}</style>
+</noscript>
+
+<script>
+const nav = document.getElementById('nav');
+const onScroll = () => nav.classList.toggle('solid', window.scrollY > 20);
+window.addEventListener('scroll', onScroll, {passive:true});
+onScroll();
+
+const io = new IntersectionObserver((entries) => {
+  entries.forEach((e) => {
+    if (e.isIntersecting) {
+      const el = e.target;
+      const siblings = [...el.parentElement.children].filter(c => c.classList.contains('reveal'));
+      const idx = siblings.indexOf(el);
+      el.style.transitionDelay = (idx > 0 ? Math.min(idx, 4) * 70 : 0) + 'ms';
+      el.classList.add('in');
+      io.unobserve(el);
+    }
+  });
+}, {threshold: 0.12, rootMargin: '0px 0px -40px 0px'});
+
+if ('IntersectionObserver' in window) {
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+} else {
+  // 老浏览器兜底：不做出场动画，直接全部显示，绝不让内容“消失”
+  document.querySelectorAll('.reveal').forEach(el => el.classList.add('in'));
+}
+
+const lb = document.getElementById('lb');
+const lbImg = document.getElementById('lb-img');
+document.querySelectorAll('.shot-card').forEach(card => {
+  card.addEventListener('click', () => { lbImg.src = card.dataset.img; lb.classList.add('on'); });
+});
+lb.addEventListener('click', () => lb.classList.remove('on'));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('on'); });
+</script>
+
+
+</body></html>

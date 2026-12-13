@@ -1,0 +1,6 @@
+openpyxl>=3.1.2
+
+# 以下两个为可选依赖，按需安装：
+pyodbc>=5.0.0        # 仅「写入 SQL Server」功能需要
+xlrd>=2.0.1          # 仅采集 .xls 老格式附件需要（同时需要 pandas）
+pandas>=2.1          # 配合 xlrd 读取 .xls
