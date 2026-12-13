@@ -73,21 +73,28 @@ jobs:
           python-version: "3.12"
 
       - name: 安装依赖
+        # macOS 上不装 pyodbc：它依赖 unixODBC 动态库，打包时解析不到 libodbc 会直接失败。
+        # 代价是 mac 版没有「写入 SQL Server」这一项，其余功能不受影响。
         run: |
           python -m pip install --upgrade pip
-          pip install pyinstaller openpyxl xlrd pyodbc
+          pip install pyinstaller openpyxl xlrd
 
       - name: 确认 tkinter 可用
         run: python -c "import tkinter; print('tkinter', tkinter.TkVersion)"
 
       - name: 打包 .app
-        run: >
-          pyinstaller --noconfirm --clean --windowed
-          --name AutomatedMailCollector
-          --exclude-module pandas --exclude-module numpy
-          --exclude-module matplotlib --exclude-module PIL
-          --osx-bundle-identifier cn.excelyun.mailcollector
-          main.py
+        run: |
+          set -o pipefail
+          python -m PyInstaller --noconfirm --clean --windowed \
+            --name AutomatedMailCollector \
+            --exclude-module pandas --exclude-module numpy \
+            --exclude-module matplotlib --exclude-module PIL \
+            --exclude-module pyodbc \
+            --osx-bundle-identifier cn.excelyun.mailcollector \
+            main.py 2>&1 | tail -60
+          echo "--- dist 内容 ---"
+          ls -la dist || true
+          test -d dist/AutomatedMailCollector.app
 
       - name: 压缩成 zip（保留 .app 结构与签名属性）
         run: |
