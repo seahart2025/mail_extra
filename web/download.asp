@@ -149,13 +149,13 @@ who    = RegName()
             </div>
             <div class="dl-info">
               <b>Automated Mail Collector<span class="ver">macOS</span></b>
-              <span>macOS 12 以上 · Apple 芯片（M 系列）· 压缩包内为 .app · 约 20 MB</span>
+              <span>macOS 12 以上 · Apple 芯片（M 系列）· 压缩包内为 .app · 约 11.7 MB</span>
             </div>
 <% If logged Then %>
 <% If macOK Then %>
             <a class="btn btn-primary" href="download.asp?f=mac">下载 macOS 版</a>
 <% Else %>
-            <span class="btn btn-off">正在构建</span>
+            <a class="btn btn-ghost" href="https://github.com/seahart2025/mail_extra/releases/latest" target="_blank" rel="noopener">从 GitHub 获取 ↗</a>
 <% End If %>
 <% End If %>
           </div>
