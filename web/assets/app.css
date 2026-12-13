@@ -307,3 +307,41 @@ a{color:inherit;text-decoration:none}
   .top-links{display:none}
   .banner-core{display:none}
 }
+
+/* ============================================================
+   GitHub 下载引导条 —— 下载页底部通栏
+   不注册也能从 Releases 取包，源码公开可先审阅
+   ============================================================ */
+.gh-band{
+  position:relative;overflow:hidden;
+  margin-top:22px;padding:24px 26px;border-radius:var(--radius);
+  display:flex;align-items:center;justify-content:space-between;
+  gap:22px;flex-wrap:wrap;
+  background:
+    radial-gradient(420px 160px at 100% 0%,rgba(0,229,255,.20),transparent 70%),
+    linear-gradient(135deg,rgba(10,132,255,.10),rgba(0,229,255,.13) 52%,rgba(124,77,255,.07));
+  border:1px solid var(--line-2);
+  box-shadow:var(--shadow);
+}
+.gh-band::before{
+  content:"";position:absolute;left:0;right:0;top:0;height:2px;
+  background:linear-gradient(90deg,transparent,rgba(10,132,255,.9),rgba(0,229,255,.95),transparent);
+}
+.gh-txt{display:flex;align-items:flex-start;gap:14px;flex:1 1 320px;min-width:0}
+.gh-ic{
+  flex:0 0 44px;width:44px;height:44px;border-radius:13px;
+  display:grid;place-items:center;color:#fff;
+  background:linear-gradient(150deg,#0B2447,#20395C 62%,#0A84FF);
+  box-shadow:0 8px 18px rgba(11,36,71,.24);
+}
+.gh-ic svg{width:23px;height:23px;fill:currentColor;stroke:none}
+.gh-band b{display:block;font-size:16.5px;font-weight:800;letter-spacing:-.2px;color:var(--ink)}
+.gh-band span{
+  display:block;margin-top:5px;font-size:13.5px;line-height:1.62;color:var(--ink-dim2);
+}
+@media (max-width:720px){
+  .gh-band{padding:20px}
+  .gh-band .btn-row{width:100%}
+  .gh-band .btn{flex:1 1 auto;justify-content:center;text-align:center}
+}
+

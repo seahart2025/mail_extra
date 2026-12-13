@@ -23,6 +23,10 @@ jobs:
   windows:
     name: Windows x64
     runs-on: windows-latest
+    defaults:
+      run:
+        # 仓库根下 app/ 是程序源码，Web/ 是官网，二者分开存放
+        working-directory: app
     steps:
       - name: 取出代码
         uses: actions/checkout@v4
@@ -54,7 +58,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: AutomatedMailCollector-windows-x64
-          path: dist/AutomatedMailCollector.exe
+          path: app/dist/AutomatedMailCollector.exe
           if-no-files-found: error
 
   # ---------------------------------------------------------------- macOS（Apple 芯片）
@@ -63,6 +67,9 @@ jobs:
     # 只在手动触发且需要，或打 tag 时执行
     if: github.event_name == 'push' || github.event.inputs.build_macos != 'no'
     runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: app
     steps:
       - name: 取出代码
         uses: actions/checkout@v4
@@ -106,7 +113,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: AutomatedMailCollector-macos-arm64
-          path: dist/AutomatedMailCollector-mac-arm64.zip
+          path: app/dist/AutomatedMailCollector-mac-arm64.zip
           if-no-files-found: error
 
   # ---------------------------------------------------------------- 打 tag 时自动发 Release
