@@ -54,8 +54,9 @@ Web/
    （即站点根 `\mail_Extra\`，访问路径成为 `/mail_Extra/`）。
 2. 按上面选定的方案，把 `Web/update/` 放到站点根 `\update\`（方案 1）。
 3. **确认 IIS 已启用「ASP」功能**（服务器管理器 → 添加角色和功能 → IIS → 应用程序开发 → ASP）。
-4. 执行 `db_setup.sql`（在 `trae` 库里跑一次，已存在的表不会被动）。
-5. 打开 `db.asp`，核对四项：`DB_SERVER / DB_NAME / DB_USER / DB_PASS`。
+4. 执行 `db_setup.sql`（在目标库里跑一次，已存在的表不会被动）。
+5. **把 `db.sample.asp` 复制一份改名 `db.asp`**，填入真实的 `DB_SERVER / DB_NAME / DB_USER / DB_PASS`。
+   仓库里故意不含 `db.asp`，它写在 `.gitignore` 中，真实口令不会进版本库。
 6. 把安装包放进 `download/` 目录（当前已放 `MailToSheet_20261213.zip`）。
 7. 浏览器访问 `/mail_Extra/regst.asp`，填一条测试数据，确认能写入 `t_regist` 并跳下载。
 
@@ -158,8 +159,8 @@ Web/
 
 ## 六、安全建议（上线前请过一眼）
 
-1. **`db.asp` 里有明文数据库口令**：这是沿用现有站点的写法，能用但不理想。
-   建议给该文件单独设 NTFS 权限（只允许 IIS 应用池账号读取），或把连接串移到站点外配置文件。
+1. **数据库口令不进版本库**：仓库里只有 `db.sample.asp`（占位符），真实的 `db.asp` 被 `.gitignore` 排除。
+   部署时复制模板填入真实参数，并给该文件单独设 NTFS 权限（只允许 IIS 应用池账号读取）。
 2. **全站上 HTTPS**：注册要提交联系方式，明文 HTTP 不合适。
 3. **SQL 已全部参数化**：注册与反馈都用 `ADODB.Command` + 参数，不拼字符串，避免注入。
 4. **输出已转义**：所有回显都过 `H()`（`Server.HTMLEncode`），防 XSS。
