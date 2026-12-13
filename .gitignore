@@ -32,3 +32,12 @@ Web/download/*.zip
 Thumbs.db
 desktop.ini
 *.log
+
+# ============================================================
+#  官网镜像（web/ 是 ../Web 的副本，用于版本管理）
+#  真实口令与安装包不入库
+# ============================================================
+web/db.asp
+web/_diag.asp
+web/download/*.zip
+web/download/*.exe

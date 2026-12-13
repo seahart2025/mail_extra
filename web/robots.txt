@@ -1,0 +1,31 @@
+# robots.txt for https://ai.excelyun.cn/mail_extra/
+# NOTE: crawlers only read robots.txt at the host root (https://ai.excelyun.cn/robots.txt).
+# Keep a copy there if you have access to the site root; this file documents the rules.
+
+User-agent: *
+Allow: /mail_extra/
+Allow: /mail_extra/index.html
+Allow: /mail_extra/regst.asp
+Allow: /mail_extra/problem.asp
+Allow: /mail_extra/assets/
+Allow: /mail_extra/update/
+
+# POST-only endpoints and gated download: nothing to index, wastes crawl budget
+Disallow: /mail_extra/regst_save.asp
+Disallow: /mail_extra/feedback_save.asp
+Disallow: /mail_extra/download.asp
+Disallow: /mail_extra/download/
+Disallow: /mail_extra/db.asp
+Disallow: /mail_extra/db.sample.asp
+Disallow: /mail_extra/inc_head.asp
+Disallow: /mail_extra/inc_foot.asp
+Disallow: /mail_extra/_diag.asp
+
+# Aggressive SEO crawlers: no value for a single-product site
+User-agent: AhrefsBot
+Disallow: /
+
+User-agent: SemrushBot
+Disallow: /
+
+Sitemap: https://ai.excelyun.cn/mail_extra/sitemap.xml
