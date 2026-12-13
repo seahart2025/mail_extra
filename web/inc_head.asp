@@ -18,8 +18,8 @@ OG_TYPE = "website"
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><%=H(PAGE_TITLE)%> · 厦门高士达自动邮件信息采集工具</title>
-<meta name="description" content="<%=H(PAGE_TITLE)%>：<%=H(PAGE_LEDE)%>。厦门高士达自动邮件信息采集工具，自动取回供应商 Excel 回函与 PDF 发票，按年月归档并合并成一张汇总清单，全程只读——邮件不标已读、不移动、不外发。">
-<meta name="keywords" content="自动邮件信息采集,邮件附件采集工具,Excel附件自动下载,发票自动归档,邮件附件汇总清单,供应商回函收集,厦门高士达">
+<meta name="description" content="<%=H(PAGE_TITLE)%>：<%=H(PAGE_LEDE)%>。厦门高士达自动邮件信息采集工具，自动收下邮箱里的附件——表格合并成一张大表并可写入 SQL Server，图片与 PDF 发票原样下载归档，全程只读，邮件不标已读、不移动、不外发。">
+<meta name="keywords" content="自动邮件信息采集,邮件附件采集工具,邮件附件自动下载,Excel附件合并成一张表,发票自动归档,SQL Server自动入库,厦门高士达">
 <meta name="author" content="刘凌峰 · 厦门高士达技术咨询有限公司">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="theme-color" content="#0A84FF">

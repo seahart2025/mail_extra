@@ -2,9 +2,9 @@
 <html lang="zh-CN"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>自动邮件信息采集工具｜Excel附件与发票自动归档 - 厦门高士达</title>
-<meta name="description" content="自动登录邮箱取回供应商 Excel 回函与 PDF 发票，按年月归档，合并成一张可筛选的汇总清单。全程只读，邮件不标已读、不移动、不外发。厦门高士达出品，注册即可免费下载。">
-<meta name="keywords" content="自动邮件信息采集,邮件附件采集工具,Excel附件自动下载,发票自动归档,邮件附件汇总清单,供应商回函收集,企业邮箱自动收附件,邮件自动处理软件,自动回复邮件工具,邮件采集与数据库,厦门高士达,Mail Collector">
+<title>自动邮件信息采集工具｜邮箱附件汇总成表并入库 - 厦门高士达</title>
+<meta name="description" content="自动收下所有邮箱里的附件：表格合并成一张大表并写入 SQL Server，图片与 PDF 发票原样下载归档。全程只读，邮件不标已读、不移动。厦门高士达出品，免费下载。">
+<meta name="keywords" content="自动邮件信息采集,邮件附件采集工具,邮件附件自动下载,Excel附件合并成一张表,邮件附件汇总,发票自动归档,SQL Server自动入库,图片附件下载,企业邮箱自动收附件,邮件自动处理软件,自动回复邮件工具,厦门高士达,Mail Collector">
 <meta name="author" content="刘凌峰 · 厦门高士达技术咨询有限公司">
 <meta name="copyright" content="厦门高士达技术咨询有限公司">
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
@@ -21,16 +21,16 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="厦门高士达">
 <meta property="og:locale" content="zh_CN">
-<meta property="og:title" content="自动邮件信息采集工具｜Excel 附件与发票自动归档汇总">
-<meta property="og:description" content="自动取回供应商 Excel 回函与 PDF 发票，按年月归档，合并成一张可筛选的汇总清单。全程只读，邮件不标已读、不移动、不外发。免费注册即可下载。">
+<meta property="og:title" content="自动邮件信息采集工具｜邮箱附件汇总成表并入库">
+<meta property="og:description" content="自动收下所有邮箱里的附件：表格合并成一张大表并写入 SQL Server，图片与 PDF 发票原样下载归档。全程只读，邮件不标已读、不移动。免费注册即可下载。">
 <meta property="og:url" content="https://ai.excelyun.cn/mail_extra/">
 <meta property="og:image" content="https://ai.excelyun.cn/mail_extra/assets/ui-mail.png">
 <meta property="og:image:width" content="1180">
 <meta property="og:image:height" content="820">
 <meta property="og:image:alt" content="厦门高士达自动邮件信息采集工具界面">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="自动邮件信息采集工具｜Excel 附件与发票自动归档汇总">
-<meta name="twitter:description" content="自动取回供应商 Excel 回函与 PDF 发票，按年月归档，合并成一张可筛选的汇总清单。全程只读。">
+<meta name="twitter:title" content="自动邮件信息采集工具｜邮箱附件汇总成表并入库">
+<meta name="twitter:description" content="表格附件合并成一张大表并写入 SQL Server，图片与 PDF 发票原样下载归档。全程只读。">
 <meta name="twitter:image" content="https://ai.excelyun.cn/mail_extra/assets/ui-mail.png">
 <style>
 :root{
@@ -84,7 +84,7 @@ a{color:inherit;text-decoration:none}
   box-shadow:0 8px 20px rgba(10,132,255,.34),0 0 0 1px rgba(255,255,255,.6) inset;
 }
 .logo-mark svg{width:17px;height:17px}
-.logo-txt small{display:block;font-size:12px;font-weight:500;color:var(--muted);letter-spacing:.5px;line-height:1.2}
+.logo-txt small{display:block;font-size:18px;font-weight:800;color:var(--ink-2);letter-spacing:.4px;line-height:1.25}
 .logo-txt b{font-size:13px;line-height:1.3;color:var(--ink)}
 .nav-links{display:flex;gap:10px;margin-left:auto;font-size:13.5px;font-weight:700}
 .nav-links a{
@@ -570,11 +570,12 @@ footer{border-top:1px solid var(--line);padding:32px 0;background:rgba(255,255,2
       "url": "https://ai.excelyun.cn/mail_extra/",
       "downloadUrl": "https://ai.excelyun.cn/mail_extra/regst.asp",
       "image": "https://ai.excelyun.cn/mail_extra/assets/ui-mail.png",
-      "description": "自动登录企业邮箱，取回供应商 Excel 回函与 PDF 发票，按年月归档并合并成一张可筛选、可透视的汇总清单。支持定时巡收与自动回复，全程只读，邮件不标已读、不移动、不外发。",
+      "description": "自动登录邮箱，收下所有来信里的附件：表格附件合并成一张可筛选、可透视的大表，可同步写进 SQL Server；图片与 PDF 发票原样下载、按年月归档。支持定时巡收与自动回复，全程只读，邮件不标已读、不移动、不外发。",
       "featureList": [
         "IMAP 只读采集，邮件不标已读、不移动、不外发",
-        "Excel 附件与 PDF 发票自动分类归档，按年月建目录",
-        "多工作表附件合并为一张可筛选、可透视的汇总清单",
+        "表格附件（xlsx / xlsm / xls）合并成一张可筛选、可透视的大表",
+        "合并结果可自动写入 SQL Server 指定表，表不存在自动建",
+        "图片与 PDF / OFD 发票原样下载，按年月建目录归档",
         "工作日按小时定时巡收，无人值守",
         "可选自动回复回执，只回首次来信，防回环",
         "SHA256 与 Message-ID 双重去重，重复邮件不重复入账",
@@ -615,7 +616,7 @@ footer{border-top:1px solid var(--line);padding:32px 0;background:rgba(255,255,2
           "name": "支持哪些邮箱和附件类型？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "支持开通 IMAP 的企业邮箱与个人邮箱，自动识别 Excel 表格与 PDF 发票，多工作表可合并成一张汇总清单。"
+            "text": "支持开通 IMAP 的企业邮箱与个人邮箱，可同时配置多个；表格附件（xlsx / xlsm / xls）合并成一张大表，图片与 PDF / OFD 发票原样下载归档，合并后的明细可写入 SQL Server。"
           }
         }
       ]
@@ -637,7 +638,7 @@ footer{border-top:1px solid var(--line);padding:32px 0;background:rgba(255,255,2
       </div>
       <div class="logo-txt">
         <b style="font-size:26.4px">Automated Mail Collector</b>
-        <small style="font-size:14px">厦门高士达邮件信息采集工具</small>
+        <small style="font-size:18px;font-weight:800">厦门高士达邮件信息采集工具</small>
       </div>
     </div>
     <div class="nav-links">
@@ -656,10 +657,10 @@ footer{border-top:1px solid var(--line);padding:32px 0;background:rgba(255,255,2
     <div>
       <div class="eyebrow"><span class="dot"></span>厦门高士达荣誉出品</div>
       <h1>厦门高士达<br>自动邮件信息采集工具</h1>
-      <div class="en-name">Automated Mail Collector <span>／ 把邮箱里的表格汇成一张表</span></div>
+      <div class="en-name">Automated Mail Collector <span>／ 把邮箱里的附件收成一张大表</span></div>
       <p class="lede">
-        供应商发来的 <b>Excel 回函</b> 与 <b>PDF 发票</b>，自动从企业邮箱收取、按年月归档，
-        合并成一张可筛选、可透视的汇总清单。<b>全程只读</b>，不改邮件已读状态，不用一封封另存。
+        所有邮箱里的附件，一次收干净：<b>表格附件</b>自动合并成一张可筛选、可透视的大表，可同步写进
+        <b>SQL Server</b>；<b>图片与 PDF 发票</b>原样下载、按年月归档成文件。<b>全程只读</b>，不改邮件已读状态，不用一封封另存。
       </p>
       <div class="hero-actions">
         <a class="btn btn-primary" href="regst.asp">
@@ -693,10 +694,10 @@ footer{border-top:1px solid var(--line);padding:32px 0;background:rgba(255,255,2
       <div class="core"></div>
       <div class="core-lbl">邮件采集</div>
 
-      <div class="chip c1"><i></i>Excel 回函</div>
-      <div class="chip c2"><i></i>PDF 发票</div>
+      <div class="chip c1"><i></i>表格附件</div>
+      <div class="chip c2"><i></i>图片与发票</div>
       <div class="chip c3"><i></i>按年月归档</div>
-      <div class="chip c4"><i></i>一张汇总清单</div>
+      <div class="chip c4"><i></i>一张汇总大表</div>
     </div>
   </div>
 </header>
@@ -706,7 +707,7 @@ footer{border-top:1px solid var(--line);padding:32px 0;background:rgba(255,255,2
   <div class="wrap stats-in">
     <div class="stat"><b>3<i>步</i></b><span>填服务器、账号、规则，即刻开跑</span></div>
     <div class="stat"><b>0<i>封</i></b><span>邮件不标已读、不移动、不外发</span></div>
-    <div class="stat"><b>1<i>张</i></b><span>几十个 Excel 汇成一张明细表</span></div>
+    <div class="stat"><b>1<i>张</i></b><span>几十个表格附件汇成一张大表</span></div>
     <div class="stat"><b>1<i>小时</i></b><span>工作日自动巡收一轮，不用人盯着</span></div>
   </div>
 </div>
@@ -716,17 +717,18 @@ footer{border-top:1px solid var(--line);padding:32px 0;background:rgba(255,255,2
   <div class="wrap">
     <div class="sec-head reveal">
       <div class="sec-tag">Why</div>
-      <h2>每月那几十封回函，不该靠手点</h2>
-      <p>几十家供应商、几十个 Excel、几十次「另存为」，再加上核对哪家没回、发票漏没漏。这套工具就是把这段重复劳动压成一次点击。</p>
+      <h2>邮箱里的附件，不该靠手一个个另存</h2>
+      <p>几个邮箱、每天几十封带附件的来信。表格散在各处，要拼成一张总表才能看，再进数据库又是一道手工活；发票和图片躺在邮件里，财务来要时还得一层层翻。这套工具把这两条线一次做完：该并的并、该下的下、该入库的入库。</p>
     </div>
     <div class="pain reveal">
       <div class="pain-col bad">
         <h3>现在的做法</h3>
         <ul>
           <li>逐封点开邮件，手动另存附件到本地文件夹</li>
-          <li>把几十个 Excel 的数据一段段粘进总表，格式还各不相同</li>
-          <li>发票散落在各个邮件里，财务来要时再翻一遍</li>
-          <li>漏了哪家、哪家没回，只能靠人对名单</li>
+          <li>把几十个表格的数据一段段粘进总表，表头还各不相同</li>
+          <li>发票和图片散落在各个邮件里，财务来要时再翻一遍</li>
+          <li>总表要进数据库，还得再手工导一遍 SQL</li>
+          <li>哪封漏收了、哪个附件没下来，只能凭印象</li>
           <li>想每天定时收，得自己写脚本或定闹钟</li>
         </ul>
       </div>
@@ -734,10 +736,11 @@ footer{border-top:1px solid var(--line);padding:32px 0;background:rgba(255,255,2
         <h3>用高士达采集工具之后</h3>
         <ul>
           <li>点一次「开始采集」，或交给定时器每小时自己跑</li>
-          <li>附件按 年 / 月 自动归档，发票单独一层，找得到</li>
-          <li>明细自动合并成一张表，列名不同的也能归到同一列</li>
-          <li>按供应商汇总自动出：几家回了、几家还没回</li>
+          <li>表格附件合并成一张大表，列名不同也能归到同一列</li>
+          <li>图片与发票原样下载，按 年 / 月 落盘，要原件直接给路径</li>
+          <li>开启入库后，每轮采集完自动写进 SQL Server 指定表</li>
           <li>解析失败的文件单独进「异常待核」，不拖累整批</li>
+          <li>按供应商汇总自动出：几家回了、几家还没回</li>
         </ul>
       </div>
     </div>
@@ -750,7 +753,7 @@ footer{border-top:1px solid var(--line);padding:32px 0;background:rgba(255,255,2
     <div class="sec-head reveal">
       <div class="sec-tag">Capabilities</div>
       <h2>八件事，替你把邮件这一端做干净</h2>
-      <p>每一条都对应采购日常里真实会踩的坑，不是功能清单凑数。</p>
+      <p>每一条都对应收邮件、整表格、归发票时真实会踩的坑，不是功能清单凑数。</p>
     </div>
 
     <div class="grid4">
@@ -766,13 +769,13 @@ footer{border-top:1px solid var(--line);padding:32px 0;background:rgba(255,255,2
       </div>
       <div class="fcard reveal">
         <div class="ficon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path><path d="M9 15h6"></path></svg></div>
-        <h3>发票单独归档</h3>
-        <p>PDF、OFD、JPG、PNG 一并收下，落到 <code>attach/发票/年/月/</code>，并登记进「发票附件」表，财务来要直接给路径。</p>
+        <h3>图片与发票，原样下载</h3>
+        <p>PDF、OFD、JPG、PNG 不解析、不改内容，原样下载到 <code>attach/发票/年/月/</code>，并登记进「发票附件」表，财务来要直接给路径。</p>
       </div>
       <div class="fcard reveal">
         <div class="ficon"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"></path><path d="M4 10h16M10 4v16"></path></svg></div>
-        <h3>一张表看全，而非一堆文件</h3>
-        <p>明细、按供应商汇总、异常待核、运行日志一次生成；这一轮收到发票，就多一张「发票附件」表，不空挂白表。</p>
+        <h3>一张大表看全，而非一堆文件</h3>
+        <p>表格附件纵向合并成一张明细大表，再配按供应商汇总、异常待核、运行日志；这一轮收到发票，就多一张「发票附件」表，不空挂白表。</p>
       </div>
       <div class="fcard reveal">
         <div class="ficon"><svg viewBox="0 0 24 24"><path d="m3 8 9-5 9 5-9 5z"></path><path d="m3 13 9 5 9-5"></path><path d="m3 18 9 5 9-5"></path></svg></div>
@@ -791,8 +794,8 @@ footer{border-top:1px solid var(--line);padding:32px 0;background:rgba(255,255,2
       </div>
       <div class="fcard reveal">
         <div class="ficon"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"></ellipse><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"></path><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"></path></svg></div>
-        <h3>要入库也行</h3>
-        <p>可选写进 SQL Server：表不存在按数据推断类型自动建，表已存在只写两边同名的列。入库失败也不影响 Excel 照常生成。这项只在 Windows 版提供，macOS 版其余功能一致。</p>
+        <h3>合并完直接进数据库</h3>
+        <p>开启入库后，每轮采集完自动写进 SQL Server 指定表：表不存在按数据推断类型自动建，表已存在只写两边同名的列，还能选「导入前清空」做整表覆盖。入库失败不影响 Excel 照常生成。这项只在 Windows 版提供，macOS 版其余功能一致。</p>
       </div>
     </div>
   </div>
@@ -808,9 +811,9 @@ footer{border-top:1px solid var(--line);padding:32px 0;background:rgba(255,255,2
     </div>
     <div class="flow reveal">
       <div class="step"><div class="step-num">01</div><h3>连邮箱</h3><p>IMAP 只读连接<br>地址填错会提示怎么改</p></div>
-      <div class="step"><div class="step-num">02</div><h3>认附件</h3><p>域名、主题、附件三重过滤<br>Excel 与发票分开识别</p></div>
-      <div class="step"><div class="step-num">03</div><h3>归档</h3><p>按 年 / 月 落盘<br>发票单独进 发票 / 年 / 月</p></div>
-      <div class="step"><div class="step-num">04</div><h3>出表</h3><p>合并明细、按供应商汇总<br>异常单独列出</p></div>
+      <div class="step"><div class="step-num">02</div><h3>认附件</h3><p>域名、主题、附件三重过滤<br>表格与图片/发票分开走</p></div>
+      <div class="step"><div class="step-num">03</div><h3>归档</h3><p>图片与发票原样落盘<br>按 年 / 月 分开存</p></div>
+      <div class="step"><div class="step-num">04</div><h3>出表入库</h3><p>表格合并成一张大表<br>按需写进 SQL Server</p></div>
     </div>
   </div>
 </section>
@@ -821,13 +824,13 @@ footer{border-top:1px solid var(--line);padding:32px 0;background:rgba(255,255,2
     <div class="sec-head reveal">
       <div class="sec-tag">Output</div>
       <h2>点完按钮，你会拿到什么</h2>
-      <p>一个带时间戳的 Excel，外加归档好的原件目录。历史版本永远不被覆盖。</p>
+      <p>一张带时间戳的 Excel 汇总大表，加一份归档好的原件（表格、图片、发票）。开启入库后，同一批数据自动写进 SQL Server 指定表。历史版本永远不被覆盖。</p>
     </div>
     <div class="table-card reveal">
       <div class="trow head"><div>工作表</div><div>里面是什么</div><div>拿来干什么</div></div>
       <div class="trow">
         <div class="name">明细</div>
-        <div class="desc">所有 Excel 附件纵向合并，最左 7 列是来源信息（供应商、发件人、邮箱、主题、接收时间、文件名、归档路径）</div>
+        <div class="desc">所有表格附件（xlsx / xlsm / xls）纵向合并，最左 7 列是来源信息（供应商、发件人、邮箱、主题、接收时间、文件名、归档路径）</div>
         <div class="use">筛选、透视、逐条核对</div>
       </div>
       <div class="trow">
@@ -887,7 +890,7 @@ footer{border-top:1px solid var(--line);padding:32px 0;background:rgba(255,255,2
       <div>
         <div class="sec-tag">Customization</div>
         <h2>标准版免费用，特殊流程可以改</h2>
-        <p>各家回函模板差异大，这套是按「供应商回函 + 发票收集」做的通用版。界面、字段、流程、对接系统，都能按贵司习惯改成自己的样子。定制按实际工作量评估，先聊需求再报价。</p>
+        <p>各家邮件格式差异大，这套是按「邮箱附件采集 + 表格汇总 + 发票归档」做的通用版。界面、字段、流程、对接系统，都能按贵司习惯改成自己的样子。定制按实际工作量评估，先聊需求再报价。</p>
       </div>
       <div class="c-list">
         <div class="c-item"><span class="ck">开发单位</span><span class="cv">厦门高士达技术咨询有限公司</span></div>
