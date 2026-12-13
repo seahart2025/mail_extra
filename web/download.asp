@@ -149,7 +149,7 @@ who    = RegName()
             </div>
             <div class="dl-info">
               <b>Automated Mail Collector<span class="ver">macOS</span></b>
-              <span>macOS 12 以上 · Apple 芯片（M 系列）· 压缩包内为 .app · 约 11.7 MB</span>
+              <span>macOS 12 以上 · Apple 芯片（M 系列）· 压缩包内为 .app · 约 11.7 MB · 不含 SQL Server 入库</span>
             </div>
 <% If logged Then %>
 <% If macOK Then %>
