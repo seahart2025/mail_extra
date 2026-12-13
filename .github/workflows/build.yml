@@ -1,0 +1,128 @@
+name: 构建安装包
+
+# 用途：Windows 与 macOS 的安装包必须各自在对应系统上构建，
+# PyInstaller 不能交叉编译——Windows 上打不出 macOS 的 .app，反之亦然。
+# 所以这里用 GitHub 的两种 runner 各编各的，产物挂在 Actions 里可下载。
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      build_macos:
+        description: "是否同时构建 macOS 版（默认构建）"
+        required: false
+        default: "yes"
+
+permissions:
+  contents: write
+
+jobs:
+  # ---------------------------------------------------------------- Windows 64 位
+  windows:
+    name: Windows x64
+    runs-on: windows-latest
+    steps:
+      - name: 取出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安装依赖
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyinstaller openpyxl xlrd pyodbc
+
+      - name: 打包 exe
+        run: >
+          pyinstaller --noconfirm --clean --onefile --windowed --noupx
+          --name AutomatedMailCollector
+          --exclude-module pandas --exclude-module numpy
+          --exclude-module matplotlib --exclude-module PIL
+          main.py
+
+      - name: 校验产物
+        run: |
+          dir dist
+          python -c "import os,sys; p='dist/AutomatedMailCollector.exe'; sys.exit(0 if os.path.isfile(p) and os.path.getsize(p)>1000000 else 1)"
+
+      - name: 上传 Windows 产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: AutomatedMailCollector-windows-x64
+          path: dist/AutomatedMailCollector.exe
+          if-no-files-found: error
+
+  # ---------------------------------------------------------------- macOS（Apple 芯片）
+  macos:
+    name: macOS arm64
+    # 只在手动触发且需要，或打 tag 时执行
+    if: github.event_name == 'push' || github.event.inputs.build_macos != 'no'
+    runs-on: macos-latest
+    steps:
+      - name: 取出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安装依赖
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyinstaller openpyxl xlrd pyodbc
+
+      - name: 确认 tkinter 可用
+        run: python -c "import tkinter; print('tkinter', tkinter.TkVersion)"
+
+      - name: 打包 .app
+        run: >
+          pyinstaller --noconfirm --clean --windowed
+          --name AutomatedMailCollector
+          --exclude-module pandas --exclude-module numpy
+          --exclude-module matplotlib --exclude-module PIL
+          --osx-bundle-identifier cn.excelyun.mailcollector
+          main.py
+
+      - name: 压缩成 zip（保留 .app 结构与签名属性）
+        run: |
+          cd dist
+          ditto -c -k --sequesterRsrc --keepParent AutomatedMailCollector.app AutomatedMailCollector-mac-arm64.zip
+          ls -lh
+
+      - name: 上传 macOS 产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: AutomatedMailCollector-macos-arm64
+          path: dist/AutomatedMailCollector-mac-arm64.zip
+          if-no-files-found: error
+
+  # ---------------------------------------------------------------- 打 tag 时自动发 Release
+  release:
+    name: 发布到 Releases
+    needs: [windows, macos]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - name: 下载全部产物
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: 整理文件
+        run: |
+          mkdir -p upload
+          cp artifacts/AutomatedMailCollector-windows-x64/AutomatedMailCollector.exe upload/ || true
+          cp artifacts/AutomatedMailCollector-macos-arm64/AutomatedMailCollector-mac-arm64.zip upload/ || true
+          ls -lh upload
+
+      - name: 创建 Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: upload/*
+          generate_release_notes: true

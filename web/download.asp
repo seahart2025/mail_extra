@@ -13,18 +13,24 @@ Response.Buffer   = True
 '  说明：zip 放在 /download/ 目录，该目录已在 web.config 的
 '        hiddenSegments 中屏蔽，只能由本页从服务器端读取下发。
 ' ------------------------------------------------------------
-Dim f, targetPath, targetName, fileMissing
+Dim f, targetPath, targetName, targetLabel, fileMissing
 f = LCase(QueryVal("f", 40))
 targetPath = ""
 targetName = ""
+targetLabel = ""
 fileMissing = False
 
 If f <> "" Then
     Select Case f
-        Case "mailtosheet"
-            targetName = "MailToSheet_20261213.zip"
-            ' 优先站点内 download/ 目录；若该目录不可用，退回站点上一级的 _private/
-            targetPath = Server.MapPath("download/" & targetName)
+        Case "win", "windows", "mailtosheet"
+            ' 单文件 exe 版：解压后双击即用，不需要装 Python
+            targetName  = "AutomatedMailCollector_20261213_win64.zip"
+            targetLabel = "Windows 版"
+            targetPath  = Server.MapPath("download/" & targetName)
+        Case "mac", "macos"
+            targetName  = "AutomatedMailCollector_20261213_mac_arm64.zip"
+            targetLabel = "macOS 版"
+            targetPath  = Server.MapPath("download/" & targetName)
         Case Else
             Response.Redirect "download.asp"
     End Select
@@ -75,8 +81,24 @@ End If
 ' ------------------------------------------------------------
 Dim PAGE_TITLE, PAGE_LEDE, PAGE_ACTIVE
 PAGE_TITLE  = "下载中心"
-PAGE_LEDE   = "完整安装包在这里。<b>完成注册后即可下载</b>；同一个安装包，后续版本会在这里更新。"
+PAGE_LEDE   = "免安装的<b>可执行文件版</b>，解压双击就能用，不需要装 Python。完成注册后即可下载；新版本也在这里更新。"
 PAGE_ACTIVE = "download"
+
+' 页面渲染前先探一眼服务器上到底有哪些包：有就显示下载按钮，
+' 没有就标成「即将上传」。这样页面永远和实际文件一致，
+' 以后 macOS 包一放上去，按钮自动亮起来，不用再改代码。
+Dim fsoChk, WIN_PKG, MAC_PKG, winOK, macOK
+WIN_PKG = "AutomatedMailCollector_20261213_win64.zip"
+MAC_PKG = "AutomatedMailCollector_20261213_mac_arm64.zip"
+winOK = False
+macOK = False
+Set fsoChk = Server.CreateObject("Scripting.FileSystemObject")
+On Error Resume Next
+winOK = fsoChk.FileExists(Server.MapPath("download/" & WIN_PKG))
+macOK = fsoChk.FileExists(Server.MapPath("download/" & MAC_PKG))
+Err.Clear
+On Error GoTo 0
+Set fsoChk = Nothing
 
 Dim logged, who
 logged = IsRegistered()
@@ -87,12 +109,12 @@ who    = RegName()
 
         <section class="card">
           <div class="card-title"><i></i>安装包下载</div>
-          <div class="card-sub">解压即用，不写注册表、不改系统设置；换电脑拷走整个文件夹即可迁移。</div>
+          <div class="card-sub">免安装的可执行文件版：解压后双击即用，<b>不需要装 Python</b>、不写注册表、不改系统设置；换电脑拷走整个文件夹即可迁移。</div>
 
 <% If fileMissing Then %>
           <div class="alert err">
             <span class="ic">!</span>
-            <div><b>安装包文件不在服务器上。</b>请把 <code>MailToSheet_20261213.zip</code> 放到本站 <code>download/</code> 目录后重试，或联系技术支持。</div>
+            <div><b><%=H(targetLabel)%>安装包还没上传。</b>请把 <code><%=H(targetName)%></code> 放到本站 <code>download/</code> 目录后重试，或联系技术支持领取。</div>
           </div>
 <% End If %>
 
@@ -104,23 +126,44 @@ who    = RegName()
           </div>
 <% End If %>
 
-          <div class="dl-box">
+          <div class="dl-box dl-row">
             <div class="dl-icon">
               <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 12 5 5 5-5"/><path d="M4 21h16"/></svg>
             </div>
             <div class="dl-info">
               <b>Automated Mail Collector<span class="ver">2026 年 12 月版</span></b>
-              <span>Windows · ZIP 压缩包 · 约 93 KB · build 20261213</span>
+              <span>Windows 10 / 11 · 64 位 · 压缩包内含 exe 与使用说明 · 约 18.7 MB</span>
             </div>
+<% If logged Then %>
+<% If winOK Then %>
+            <a class="btn btn-primary" href="download.asp?f=win">下载 Windows 版</a>
+<% Else %>
+            <span class="btn btn-off">暂未上传</span>
+<% End If %>
+<% End If %>
+          </div>
+
+          <div class="dl-box dl-row">
+            <div class="dl-icon">
+              <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/></svg>
+            </div>
+            <div class="dl-info">
+              <b>Automated Mail Collector<span class="ver">macOS</span></b>
+              <span>macOS 12 以上 · Apple 芯片（M 系列）· 压缩包内为 .app · 约 20 MB</span>
+            </div>
+<% If logged Then %>
+<% If macOK Then %>
+            <a class="btn btn-primary" href="download.asp?f=mac">下载 macOS 版</a>
+<% Else %>
+            <span class="btn btn-off">正在构建</span>
+<% End If %>
+<% End If %>
           </div>
 
           <div class="btn-row">
 <% If logged Then %>
-            <a class="btn btn-primary" href="download.asp?f=mailtosheet">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 12 5 5 5-5"/><path d="M4 21h16"/></svg>
-              下载安装包
-            </a>
             <a class="btn btn-ghost" href="problem.asp">下载遇到问题</a>
+            <a class="btn btn-ghost" href="index.html">先看看功能</a>
 <% Else %>
             <a class="btn btn-primary" href="regst.asp">注册后下载</a>
             <a class="btn btn-ghost" href="index.html">先看看功能</a>
@@ -128,10 +171,11 @@ who    = RegName()
           </div>
 
           <dl style="margin-top:26px">
-            <div class="kv"><dt>文件内容</dt><dd>全部程序源码、依赖清单、README 说明、一键启动脚本</dd></div>
-            <div class="kv"><dt>运行环境</dt><dd>Windows 10 / 11，需本机已安装 Python 3.10 以上</dd></div>
-            <div class="kv"><dt>安装步骤</dt><dd>解压 → 双击 <code>启动.bat</code>（或 <code>python main.py</code>）</dd></div>
-            <div class="kv"><dt>数据位置</dt><dd>配置、台账、归档附件全部生成在程序目录内，不上传云端</dd></div>
+            <div class="kv"><dt>文件内容</dt><dd>一个可执行文件 <code>AutomatedMailCollector.exe</code>，外加一份《使用说明.txt》</dd></div>
+            <div class="kv"><dt>运行环境</dt><dd>Windows 10 / 11 64 位（macOS 版请选上面第二个）。<b>无需安装 Python</b></dd></div>
+            <div class="kv"><dt>安装步骤</dt><dd>解压到任意文件夹 → 双击 <code>AutomatedMailCollector.exe</code>，首次启动约 3–8 秒</dd></div>
+            <div class="kv"><dt>数据位置</dt><dd>首次运行在 exe 同级生成 data（配置与台账）、logs、attach、out，不上传云端</dd></div>
+            <div class="kv"><dt>换机迁移</dt><dd>「使用说明」页可<b>导出配置</b>成一个文件，新电脑<b>导入</b>即恢复全部设置</dd></div>
           </dl>
 
           <div class="side-note" style="margin-top:20px">
@@ -146,8 +190,8 @@ who    = RegName()
               下载后三步能跑起来
             </h3>
             <ul>
-              <li>解压到一个<b>路径不带中文</b>的目录（如 D:\Tools\MailToSheet）</li>
-              <li>双击「启动.bat」，首次会提示装依赖</li>
+              <li>解压到一个你自己找得到的位置，如 <code>D:\工具\邮件采集</code></li>
+              <li>双击 <code>AutomatedMailCollector.exe</code>，首次启动要自解压，稍慢属正常</li>
               <li>填邮箱服务器、账号、口令，点「测试连接」</li>
             </ul>
           </div>

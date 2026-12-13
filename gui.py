@@ -15,18 +15,23 @@ gui.py —— 主界面
 from __future__ import annotations
 
 import copy
+import json
 import os
 import queue
+import subprocess
+import sys
 import threading
 import tkinter as tk
 import webbrowser
+from datetime import datetime
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
 from config import (APP_BUILD, APP_NAME, APP_NAME_EN, APP_SUBTITLE, APP_VERSION,
-                    DEVELOPER, SERVICE_TEL, TECH_WECHAT, UPDATE_URL, VENDOR_NAME, WEBSITE,
-                    WEBSITE_URL, clean_text, decrypt_secret, encrypt_secret, load_config,
-                    normalize_host, parse_int, save_config)
+                    DEVELOPER, SERVICE_TEL, TECH_WECHAT, UPDATE_URLS, VENDOR_NAME, WEBSITE,
+                    WEBSITE_URL, clean_text, decrypt_secret, encrypt_secret,
+                    import_config_data, load_config, normalize_host, parse_int, save_config,
+                    site_url)
 from collector_service import CollectorService
 from excel_reader import index_to_col
 from logger_setup import CollectorLogger
@@ -36,8 +41,13 @@ from sqlserver_sink import SqlServerSink, SqlSinkError, available_drivers, pyodb
 from update_checker import check_for_update
 
 # ---------------------------------------------------------------- 配色
-FONT = "Microsoft YaHei UI"
-MONO = "Consolas"
+# 字体按平台选：mac 没有微软雅黑，Linux 通常也没有，用错字体会整体退回默认字
+if sys.platform == "darwin":
+    FONT, MONO = "PingFang SC", "Menlo"
+elif sys.platform.startswith("win"):
+    FONT, MONO = "Microsoft YaHei UI", "Consolas"
+else:
+    FONT, MONO = "Noto Sans CJK SC", "DejaVu Sans Mono"
 PRIMARY = "#1B4F8A"
 PRIMARY_DARK = "#123A66"
 PRIMARY_LIGHT = "#2E86DE"
@@ -54,11 +64,16 @@ COL_LETTERS = [""] + [index_to_col(i) for i in range(1, 60)]
 
 
 def open_folder(path: str) -> None:
-    """用资源管理器打开目录。"""
+    """在系统文件管理器里打开目录（Windows 资源管理器 / macOS 访达 / Linux）。"""
     target = Path(path)
     target.mkdir(parents=True, exist_ok=True)
     try:
-        os.startfile(str(target))          # type: ignore[attr-defined]
+        if sys.platform.startswith("win"):
+            os.startfile(str(target))          # type: ignore[attr-defined]
+        elif sys.platform == "darwin":
+            subprocess.Popen(["open", str(target)])
+        else:
+            subprocess.Popen(["xdg-open", str(target)])
     except Exception:
         pass
 
@@ -975,6 +990,132 @@ class MainWindow(tk.Tk):
         if notify:
             messagebox.showinfo("保存成功", "配置已保存，下次启动自动回填。")
 
+    # ---------------------------------------------------------------- 配置备份
+    def _export_config(self) -> None:
+        """把整套配置导出成一个文件，供备份或换电脑迁移。"""
+        # 先把界面上还没保存的改动读进 self.cfg，否则导出的会是上一次保存的旧值
+        try:
+            self.cfg = self._read_ui_config()
+        except Exception as exc:
+            messagebox.showerror("导出失败", f"读取当前界面配置时出错：\n{exc}")
+            return
+
+        payload = {
+            "_meta": {
+                "tool": APP_NAME,
+                "tool_en": APP_NAME_EN,
+                "version": APP_VERSION,
+                "build": APP_BUILD,
+                "exported_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                "note": "含邮箱与数据库账号的口令混淆串，请妥善保管，勿外传。",
+            },
+            # 目录设置不外带：那是本机的绝对路径，换台电脑必然对不上
+            "config": {k: v for k, v in self.cfg.items() if k != "paths"},
+        }
+
+        default_name = "配置备份_" + datetime.now().strftime("%Y%m%d_%H%M%S") + ".json"
+        path = filedialog.asksaveasfilename(
+            title="导出配置",
+            defaultextension=".json",
+            initialfile=default_name,
+            filetypes=[("配置文件", "*.json"), ("所有文件", "*.*")],
+        )
+        if not path:
+            return
+        try:
+            Path(path).write_text(
+                json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        except Exception as exc:
+            messagebox.showerror("导出失败", f"写入文件失败：\n{exc}")
+            return
+
+        messagebox.showinfo(
+            "导出成功",
+            f"配置已导出到：\n{path}\n\n"
+            "文件里是邮箱、采集规则、输出归档、数据库、自动回复、定时执行这六组设置，\n"
+            "换电脑后在本页点「导入配置」选它就行，不用再一项项重填。\n\n"
+            "两点说明：\n"
+            "· 附件目录、输出目录这些路径不会带过去，导入时按新电脑的位置重建；\n"
+            "· 邮箱与数据库口令存的是混淆串，不是明文，但仍请别随手外传这个文件。",
+        )
+
+    def _import_config(self) -> None:
+        """从导出的配置文件恢复设置。"""
+        if self.worker and self.worker.is_alive():
+            messagebox.showwarning(
+                "请先停止采集",
+                "当前正在采集，导入配置会改动邮箱与规则。\n"
+                "请先点「停止采集」，等这一轮结束后再导入。")
+            return
+
+        path = filedialog.askopenfilename(
+            title="导入配置",
+            filetypes=[("配置文件", "*.json"), ("所有文件", "*.*")],
+        )
+        if not path:
+            return
+
+        try:
+            raw = json.loads(Path(path).read_text(encoding="utf-8"))
+        except Exception as exc:
+            messagebox.showerror(
+                "导入失败",
+                f"这个文件读不出配置：\n{exc}\n\n"
+                "请选择由本程序「导出配置」生成的文件。")
+            return
+
+        # 兼容两种写法：带 _meta 的备份文件，或者直接拿 data/config.json 来导入
+        if not isinstance(raw, dict):
+            messagebox.showerror("导入失败", "文件内容不是配置格式。")
+            return
+        incoming = raw.get("config")
+        if not isinstance(incoming, dict):
+            incoming = raw
+        meta = raw.get("_meta") if isinstance(raw.get("_meta"), dict) else {}
+
+        # 只认本程序认识的配置段，空文件直接拒绝
+        known = [k for k in ("mail", "parse", "sqlserver", "autoreply", "schedule") if k in incoming]
+        if not known:
+            messagebox.showerror(
+                "导入失败",
+                "文件里没有找到邮箱、采集规则等配置内容，可能不是本程序导出的备份。")
+            return
+
+        when = meta.get("exported_at") or "未标注"
+        ver = meta.get("version") or "未标注"
+        if not messagebox.askyesno(
+            "确认导入",
+            f"即将用这份配置覆盖当前设置。\n\n"
+            f"导出时间：{when}\n"
+            f"导出时的版本：{ver}\n"
+            f"包含：{'、'.join(known)}（共 {len(known)} 组）\n\n"
+            "当前界面上填的对应设置都会被替换，替换后立即生效。继续吗？",
+            icon="warning",
+        ):
+            return
+
+        try:
+            merged = import_config_data(incoming)
+            save_config(merged)
+            self.cfg = merged
+            self._load_config_to_ui()
+            # 定时器不跟界面走，得单独告诉它新设置；这里不弹「定时已启用」那个框，
+            # 导入本身已经给过一次提示了，再弹一次会显得啰嗦。
+            self.scheduler.update(merged["schedule"])
+            self._tick_schedule_label()
+        except Exception as exc:
+            messagebox.showerror("导入失败", f"写入配置时出错：\n{exc}")
+            return
+
+        messagebox.showinfo(
+            "导入成功",
+            "配置已导入并保存，各页签的输入框都已回填成导入的值。\n\n"
+            "建议做两件事确认可用：\n"
+            "1. 到「邮箱配置」页点一次「测试连接」，确认新电脑能连上邮箱；\n"
+            "2. 到「输出与归档」页看一眼附件目录、输出目录是否合适，"
+            "这两个路径按本机默认位置生成，可按需改。",
+        )
+
     def _browse_dir(self, key: str) -> None:
         current = self.vars[key].get() or str(Path.cwd())
         chosen = filedialog.askdirectory(title="选择目录", initialdir=current)
@@ -1313,6 +1454,11 @@ class MainWindow(tk.Tk):
         self.update_btn.pack(side="right", padx=(6, 0))
         ttk.Button(top, text="访问官网 ↗", style="Primary.TButton",
                    command=self._open_website).pack(side="right")
+        # 配置备份：导入导出是整套操作，不属于任何单一页签，放这里最顺手
+        ttk.Button(top, text="导入配置", style="Ghost.TButton",
+                   command=self._import_config).pack(side="right", padx=(14, 6))
+        ttk.Button(top, text="导出配置", style="Ghost.TButton",
+                   command=self._export_config).pack(side="right")
         ttk.Label(box, text=f"当前版本 {APP_VERSION}｜照着做就行，不需要懂邮件协议，也不用手写代码",
                   style="Hint.TLabel").pack(anchor="w", pady=(4, 10))
 
@@ -1379,7 +1525,16 @@ class MainWindow(tk.Tk):
             ("body", "运行机不要设自动睡眠；如需长期后台跑，建议单独找一台办公电脑或虚拟机承载，"
                      "并给目录设好权限——口令混淆保存在本机配置里，防的是肩窥，不是专业攻击。"),
 
-            ("h1", "六、接受企业定制"),
+            ("h1", "六、换电脑怎么搬配置"),
+            ("body", "到本页右上角点「导出配置」，会生成一个「配置备份_日期_时间.json」，"
+                     "里面装着邮箱、采集规则、输出归档、数据库、自动回复、定时执行这六组设置。"),
+            ("body", "新电脑装好程序后，同样点右上角「导入配置」选中这个文件，确认后各页的输入框自动回填，"
+                     "不用再一项项重填；导入完成后点一次「测试连接」核对账号即可。"),
+            ("note", "附件目录、输出目录这类路径不会跟着搬——那是老电脑上的绝对路径，"
+                     "搬过去只会指向不存在的文件夹。导入时按新电脑的位置重新生成，需要的话再手动改。"),
+            ("note", "备份文件里的邮箱与数据库口令是混淆存放的，不是明文，但仍请当作敏感文件保管，别随手外传。"),
+
+            ("h1", "七、接受企业定制"),
             ("body", "这套工具是按贵司「供应商回函收集」场景做的通用版。以下都能按需定制，"
                      "界面、字段、流程都可以改成你们习惯的样子："),
             ("body", "· 字段与模板适配：不同供应商的表格格式差异大，可做多模板自动识别与专属映射；"),
@@ -1391,7 +1546,7 @@ class MainWindow(tk.Tk):
             ("body", "· 培训与陪跑：给采购、财务团队做一次实操培训，含操作手册与常见问题答疑。"),
             ("note", "定制按实际工作量评估，先做需求沟通再报价；标准版功能不收费、可自由使用。"),
 
-            ("h1", "七、技术支持"),
+            ("h1", "八、技术支持"),
             ("contact", f"当前版本：{APP_VERSION}（{APP_BUILD}）"),
             ("contact", f"开发单位：{VENDOR_NAME}"),
             ("contact", f"开发者：{DEVELOPER}"),
@@ -1564,7 +1719,7 @@ class MainWindow(tk.Tk):
         self.status_var.set("正在检查更新…")
 
         def job():
-            result = check_for_update(APP_BUILD, APP_VERSION, UPDATE_URL)
+            result = check_for_update(APP_BUILD, APP_VERSION, UPDATE_URLS)
             self._ui(self._show_update_result, result)
 
         threading.Thread(target=job, name="CheckUpdate", daemon=True).start()
@@ -1574,11 +1729,14 @@ class MainWindow(tk.Tk):
         self.status_var.set("就绪。")
         status = result.get("status")
         if status == "unknown":
-            self.logger.warning(f"检查更新失败：{result.get('error')}")
+            detail = (result.get("error") or "未知原因").strip()
+            self.logger.warning(f"检查更新失败：{detail}")
             if messagebox.askyesno(
                     "暂时连不上更新服务器",
-                    f"没能取到官网的版本清单：\n{(result.get('error') or '')[:120]}\n\n"
-                    "可以先点「访问官网」看最新版本。现在打开官网吗？"):
+                    f"没能取到官网的版本清单。\n\n"
+                    f"原因：{detail[:220]}\n\n"
+                    f"清单地址：{UPDATE_URLS[0]}\n\n"
+                    "可以先点「访问官网」自己看一眼最新版本。现在打开官网吗？"):
                 self._open_website()
             return
         info = result.get("info") or {}
@@ -1590,7 +1748,7 @@ class MainWindow(tk.Tk):
                 text += f"\n更新内容：\n{info['notes']}\n"
             self.logger.ok(f"发现新版本：{info.get('version')}")
             if messagebox.askyesno("发现新版本", text + "\n现在打开官网下载吗？"):
-                webbrowser.open(info.get("url") or WEBSITE_URL)
+                webbrowser.open(site_url(info.get("url")) if info.get("url") else WEBSITE_URL)
         else:
             self.logger.ok("检查更新：已是最新版本")
             messagebox.showinfo("已是最新版本", f"当前版本 {APP_VERSION}，无需更新。")

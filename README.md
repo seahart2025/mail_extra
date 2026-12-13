@@ -308,15 +308,54 @@ python main.py
 
 ---
 
-## 十三、打包成 exe（可选）
+## 十三、打包成可执行文件
+
+### Windows（在本机打）
 
 ```bat
-python -m pip install pyinstaller --user
-pyinstaller -F -w -n "厦门高士达自动邮件信息采集工具" main.py
+python -m pip install pyinstaller openpyxl xlrd pyodbc
+python -m PyInstaller --noconfirm --clean --onefile --windowed --noupx ^
+    --name AutomatedMailCollector ^
+    --exclude-module pandas --exclude-module numpy ^
+    --exclude-module matplotlib --exclude-module PIL ^
+    main.py
 ```
 
-`-w` 表示不弹黑色命令行窗口。生成的 exe 在 `dist/` 下。
-注意：打包后 `data/`、`attach/`、`out/`、`logs/` 会生成在 **exe 所在目录**，拷走整个文件夹即可迁移。
+产物 `dist\AutomatedMailCollector.exe` 约 19 MB，单文件，双击即用，目标机不需要装 Python。
+
+**必须用带 tkinter 的 Python 解释器打包**。有些精简版 / 便携版解释器没带 tkinter，
+打包会静默跳过界面库，产物一启动就报 `No module named 'tkinter'`。
+打包前先确认：`python -c "import tkinter; print(tkinter.TkVersion)"`。
+
+### macOS（必须在 Mac 上打，或交给 GitHub Actions）
+
+PyInstaller **不能交叉编译**——Windows 上打不出 macOS 的 `.app`，Mac 上也打不出 `.exe`。
+两条路：
+
+1. **本机 Mac 上执行**：
+
+   ```bash
+   pip3 install pyinstaller openpyxl xlrd pyodbc
+   pyinstaller --noconfirm --clean --windowed --name AutomatedMailCollector \
+       --osx-bundle-identifier cn.excelyun.mailcollector \
+       --exclude-module pandas --exclude-module numpy main.py
+   cd dist && ditto -c -k --sequesterRsrc --keepParent \
+       AutomatedMailCollector.app AutomatedMailCollector-mac-arm64.zip
+   ```
+
+2. **交给 GitHub 构建**：仓库里已配好 `.github/workflows/build.yml`。
+   打一个 tag 推上去（`git tag v1.0 && git push --tags`），
+   或到 Actions 页手动点 `Run workflow`，几分钟后 Windows 与 macOS 两个包都会挂在
+   Actions 的 Artifacts 里；打 tag 的话还会自动发到 Releases。
+
+   mac 产物未做代码签名与公证，用户首次打开需**右键 → 打开**，或在
+   「系统设置 → 隐私与安全性」里点「仍要打开」。
+
+### 打包后的数据位置
+
+`data/`、`attach/`、`out/`、`logs/` 会生成在 **exe（或 .app）所在目录**，拷走整个文件夹即可迁移。
+`config.py` 里用 `sys.frozen` 判断打包态，取 `sys.executable` 的目录作为基准——
+如果误用 `__file__`，onefile 模式下会落到临时解压目录，程序一关数据全没。
 
 ---
 

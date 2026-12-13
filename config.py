@@ -15,6 +15,7 @@ import base64
 import copy
 import json
 import re
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -22,8 +23,8 @@ from typing import Any
 # 一、程序元信息（界面标题栏、页脚、关于信息均取此处）
 # ----------------------------------------------------------------------------
 APP_NAME = "厦门高士达自动邮件信息采集工具"
-APP_NAME_EN = "MailToSheet Collector"          # 精准英文名：把邮箱里的表格汇成一张表
-APP_NAME_EN_SHORT = "MailToSheet"              # 简称，用于图标、文件命名
+APP_NAME_EN = "Automated Mail Collector"      # 精准英文名：把邮箱里的表格汇成一张表
+APP_NAME_EN_SHORT = "AutomatedMailCollector"  # 简称，用于图标、文件命名
 APP_TAGLINE_EN = "Turn supplier mailboxes into one clean workbook"
 APP_VERSION = "2026年12月版"
 APP_BUILD = "20261213"               # 内部版本序号，供「检查更新」比较大小
@@ -33,13 +34,48 @@ DEVELOPER = "刘凌峰"
 SERVICE_TEL = "0592-2967000"
 TECH_WECHAT = "18905920174"          # 技术支持微信（同号）
 WEBSITE = "ai.excelyun.cn"           # 官方网站
-WEBSITE_URL = "https://ai.excelyun.cn"
-UPDATE_URL = "https://ai.excelyun.cn/update/mail_collector.json"   # 版本清单地址
+SITE_PATH = "/mail_extra"            # 站点部署在主机下的这个子目录
+# 服务器目前只绑了 80 端口，443 没有监听。所以站内地址一律用 http 拼，
+# 用 https 会一直等到超时——这正是「检查更新取不到版本清单」的真因。
+SITE_BASE = "http://ai.excelyun.cn" + SITE_PATH
+WEBSITE_URL = SITE_BASE + "/index.html"
+
+# 版本清单：先走 http（秒回），再试 https（将来服务器装了证书就能自动切过去）
+UPDATE_URLS = (
+    SITE_BASE + "/update/mail_collector.json",
+    "https://ai.excelyun.cn" + SITE_PATH + "/update/mail_collector.json",
+)
+UPDATE_URL = UPDATE_URLS[0]
+
+
+def site_url(path: str = "") -> str:
+    """把站内相对路径拼成完整可访问地址，如 site_url("download.asp")。"""
+    if not path:
+        return SITE_BASE + "/"
+    if path.startswith(("http://", "https://")):
+        # 清单里可能写着 https，但服务器没有证书；同域的一律拉回 http。
+        # 路径比较不区分大小写：IIS 本身也不区分，清单里写成 mail_Extra 也能认。
+        low = path.lower()
+        for prefix in ("https://ai.excelyun.cn", "http://ai.excelyun.cn"):
+            if low.startswith(prefix):
+                rest = path[len(prefix):]
+                if rest.lower().startswith(SITE_PATH):
+                    return SITE_BASE + rest[len(SITE_PATH):]
+                return SITE_BASE + "/" + rest.lstrip("/")
+        return path
+    if path.startswith(SITE_PATH.lstrip("/")):
+        return SITE_BASE + "/" + path[len(SITE_PATH.lstrip("/")):].lstrip("/")
+    return SITE_BASE + "/" + path.lstrip("/")
 
 # ----------------------------------------------------------------------------
 # 二、路径基准（全部相对程序所在目录，拷走整个文件夹即可运行）
 # ----------------------------------------------------------------------------
-BASE_DIR = Path(__file__).resolve().parent
+# PyInstaller 打包后 __file__ 指向临时解压目录（路径每次不同，退出就删）。
+# 数据目录必须跟着 exe 走，否则配置、台账、归档附件会写进临时目录，一关程序全没了。
+if getattr(sys, "frozen", False):
+    BASE_DIR = Path(sys.executable).resolve().parent
+else:
+    BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
 CONFIG_FILE = DATA_DIR / "config.json"
 LEDGER_FILE = DATA_DIR / "ledger.db"
@@ -292,6 +328,21 @@ def save_config(cfg: dict[str, Any]) -> None:
         json.dumps(cfg, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
+
+
+def import_config_data(patch: dict[str, Any]) -> dict[str, Any]:
+    """把外来配置（别人电脑上导出的备份）合并成可直接保存的完整配置。
+
+    两条硬规矩：
+    1. `paths` 段一律丢弃。备份里存的是导出的那台机器的绝对路径，
+       换台电脑基本不存在，留着只会让程序把附件写到不存在的目录。
+    2. 用默认配置做底再逐层合并，外来文件缺哪个键就补默认值，
+       旧版本导出的文件拿到新版本程序里也不会缺项报错。
+    """
+    if not isinstance(patch, dict):
+        raise ValueError("配置内容不是键值对结构")
+    cleaned = {k: v for k, v in patch.items() if k != "paths"}
+    return _deep_merge(DEFAULT_CONFIG, cleaned)
 
 
 def ensure_dirs(cfg: dict[str, Any]) -> None:

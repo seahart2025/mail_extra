@@ -41,3 +41,11 @@ web/db.asp
 web/_diag.asp
 web/download/*.zip
 web/download/*.exe
+
+# ============================================================
+#  PyInstaller 打包产物
+#  安装包走 GitHub Releases / 官网 download 目录，不进仓库
+# ============================================================
+build/
+dist/
+*.spec

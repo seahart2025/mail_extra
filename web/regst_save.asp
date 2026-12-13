@@ -133,13 +133,13 @@ End If
           </div>
           <div class="dl-info">
             <b>Automated Mail Collector<span class="ver">2026 年 12 月版</span></b>
-            <span>Windows 安装包 · 约 93 KB · 解压即用，需本机已装 Python 3.10+</span>
+            <span>Windows 免安装 exe 版 · 约 18.7 MB · 解压双击即用，无需安装 Python</span>
           </div>
         </div>
 
         <div class="btn-row" style="justify-content:center">
-          <a class="btn btn-primary" href="download.asp?f=mailtosheet" id="dlBtn">立即下载</a>
-          <a class="btn btn-ghost" href="index.html">先看看功能</a>
+          <a class="btn btn-primary" href="download.asp?f=win" id="dlBtn">立即下载</a>
+          <a class="btn btn-ghost" href="download.asp">macOS 版 / 下载中心</a>
         </div>
         <p style="margin-top:16px;font-size:12px;color:#6B87A6">3 秒后将自动开始下载……</p>
         <script>
